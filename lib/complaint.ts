@@ -45,11 +45,6 @@ export function buildComplaint(t: Extraction, flags: Flag[], agency: AgencyCheck
   const issues = flags.filter((f) => f.severity !== "low");
   const listEn = issues.map((f, i) => `${i + 1}. ${f.title.en}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");
   const listNe = issues.map((f, i) => `${i + 1}. ${f.title.ne}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");
-  const sampleNote =
-    agency.sample_data
-      ? "\n(Note: this analysis used a synthetic demo contract and invented agency data.)"
-      : "";
-
   return {
     subject: {
       ne: `उजुरी: ${agencyName} द्वारा वैदेशिक रोजगारका सर्त उल्लङ्घन`,
@@ -57,7 +52,7 @@ export function buildComplaint(t: Extraction, flags: Flag[], agency: AgencyCheck
     },
     body: {
       ne: `श्रीमान् महानिर्देशकज्यू,\nवैदेशिक रोजगार विभाग, काठमाडौं।\n\nविषय: उजुरी सम्बन्धमा।\n\nम [तपाईंको नाम], पासपोर्ट नं. [नं.], ठेगाना [ठेगाना], सम्पर्क [फोन]। मलाई ${agencyName} मार्फत ${country}मा "${t.job_title ?? "[पद]"}" को कामको प्रस्ताव दिइएको छ। प्रस्तावित सम्झौता/कागजात जाँच्दा देहायका समस्या देखिएका छन्:\n\n${listNe}\n\nवैदेशिक रोजगार ऐन, २०६४ का दफा २४, २५, ३५, ३६ र ५३ तथा निःशुल्क भिसा, निःशुल्क टिकट नीति अनुसार कारबाही गरी, यदि मैले कुनै रकम तिरेको भए बढी लिइएको रकम फिर्ता गराइदिन, र मलाई सही सम्झौता उपलब्ध गराइदिन अनुरोध गर्दछु। सम्बन्धित कागजातको प्रति संलग्न छ।\n\nभवदीय,\n[हस्ताक्षर]\nमिति: [मिति]`,
-      en: `To the Director General,\nDepartment of Foreign Employment, Kathmandu.\n\nSubject: Complaint.\n\nI am [your name], passport no. [number], address [address], phone [phone]. ${agencyName} has offered me work as "${t.job_title ?? "[job title]"}" in ${country}. On checking the proposed contract and documents, I found the following problems:\n\n${listEn}\n\nI request that the Department act under sections 24, 25, 35, 36 and 53 of the Foreign Employment Act 2007 and the free-visa free-ticket policy, make the agency refund any excess amount I have paid, and ensure I receive a correct contract. Copies of the documents are attached.${sampleNote}\n\nSincerely,\n[signature]\nDate: [date]`,
+      en: `To the Director General,\nDepartment of Foreign Employment, Kathmandu.\n\nSubject: Complaint.\n\nI am [your name], passport no. [number], address [address], phone [phone]. ${agencyName} has offered me work as "${t.job_title ?? "[job title]"}" in ${country}. On checking the proposed contract and documents, I found the following problems:\n\n${listEn}\n\nI request that the Department act under sections 24, 25, 35, 36 and 53 of the Foreign Employment Act 2007 and the free-visa free-ticket policy, make the agency refund any excess amount I have paid, and ensure I receive a correct contract. Copies of the documents are attached.\n\nSincerely,\n[signature]\nDate: [date]`,
     },
     offices: OFFICES,
   };

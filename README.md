@@ -6,7 +6,7 @@
 
 Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock** · Hackathon entry
 
-**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only; the three demo contracts name invented agencies, labelled as sample.
+**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only; the sample contracts name no agency, because a real agency's name is never put in a made-up contract. The agency check uses real DoFE data only.
 
 ## The problem
 
@@ -19,7 +19,7 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 3. The terms are explained in Nepali with an English fallback (one-tap toggle).
 4. A **rules engine written in TypeScript** decides the red flags. The model never decides what is illegal; it only extracts. Every flag cites a source.
 5. Verdict: **Safe / Risky / Do not sign**, questions to ask before signing, and a drafted complaint letter addressed to DoFE with the offices to contact.
-6. The agency is checked against a copy of **DoFE's public register of 1,782 recruitment agencies**, matched by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, expired). The register is stored in Amplify's Postgres.
+6. The agency is checked against a copy of **DoFE's public register of 1,782 recruitment agencies**, matched by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, expired). The register is stored in Amplify's Postgres, and anyone can search it at `/agencies`.
 7. Signed-in users keep a history and can create a read-only **share link** for family.
 
 8. **"What did the agent tell you?"** The worker can type the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table (the problem in the brief: paperwork that differs from the promise).

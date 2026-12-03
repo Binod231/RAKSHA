@@ -101,8 +101,8 @@ export type AgencyCheck = {
   matched?: { name: string; licence_no: string; status: AgencyStatus; district?: string; address?: string };
   /** how the record was found */
   by?: "licence_no" | "name";
-  /** true for the invented demo list, false for the DoFE register snapshot */
-  sample_data: boolean;
+  /** demo contracts have no real agency to look up; the page shows the live register search instead */
+  skipped?: boolean;
   snapshot_date?: string;
 };
 

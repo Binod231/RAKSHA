@@ -54,7 +54,6 @@ export const UI = {
   complaint: { ne: "उजुरी पत्रको मस्यौदा", en: "Draft complaint letter" },
   offices: { ne: "सम्पर्क गर्ने निकाय", en: "Offices to contact" },
   agency: { ne: "एजेन्सी जाँच", en: "Agency check" },
-  sampleData: { ne: "नमूना डाटा", en: "Sample data" },
   copy: { ne: "प्रतिलिपि गर्नुहोस्", en: "Copy" },
   copied: { ne: "प्रतिलिपि भयो", en: "Copied" },
   print: { ne: "प्रिन्ट", en: "Print" },

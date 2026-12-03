@@ -8,18 +8,6 @@ export type AgencyRow = {
   address?: string;
 };
 
-/**
- * Invented agencies for the three demo contracts ONLY. They are labelled as sample data in the UI.
- * Real analysis uses the DoFE register snapshot in the `agencies` table.
- */
-export const SAMPLE_AGENCIES: AgencyRow[] = [
-  { name: "Himal Sample Manpower Pvt. Ltd.", licence_no: "SAMPLE-0001", status: "active" },
-  { name: "Sagarmatha Sample Overseas Pvt. Ltd.", licence_no: "SAMPLE-0002", status: "active" },
-  { name: "Koshi Sample Placement Services", licence_no: "SAMPLE-0003", status: "active" },
-  { name: "Lumbini Sample International", licence_no: "SAMPLE-0004", status: "suspended" },
-  { name: "Everest Quick Visa Sample Pvt. Ltd.", licence_no: "SAMPLE-0005", status: "blocked" },
-];
-
 const STOP = new Set(["pvt", "ltd", "private", "limited", "the", "and", "co", "company", "p", "l", "kathmandu"]);
 export const nameTokens = (s: string) =>
   s
@@ -36,9 +24,9 @@ export function checkAgency(
   name: string | null | undefined,
   licenceNo: string | null | undefined,
   list: AgencyRow[],
-  opts: { sample: boolean; snapshot?: string },
+  opts: { snapshot?: string },
 ): AgencyCheck {
-  const base = { queried: name?.trim() || null, queried_licence_no: licenceNo?.trim() || null, sample_data: opts.sample, snapshot_date: opts.snapshot };
+  const base = { queried: name?.trim() || null, queried_licence_no: licenceNo?.trim() || null, snapshot_date: opts.snapshot };
   if (!base.queried && !base.queried_licence_no) return { ...base, result: "not_given" };
 
   const found = (row: AgencyRow, by: "licence_no" | "name"): AgencyCheck => ({

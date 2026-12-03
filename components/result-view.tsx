@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import type { AnalysisResult, Flag, Verdict } from "@/lib/types";
 import { UI, useLang, useT } from "./lang";
+import { AgencyLookup } from "./agency-lookup";
 import { moneyView } from "@/lib/calc";
 import { digits, fmt } from "@/lib/format";
 import { SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
@@ -78,8 +79,8 @@ export function ResultView({
       {sample && (
         <p className="rounded bg-sky-100 px-3 py-2 text-sm text-sky-900">
           {lang === "ne"
-            ? "यो नमूना सम्झौता हो: काल्पनिक व्यक्ति र एजेन्सी, वास्तविक सम्झौता होइन।"
-            : "This is a synthetic sample: invented people and agencies, not a real contract."}
+            ? "यो नमूना सम्झौता हो: काल्पनिक व्यक्ति र कम्पनी, वास्तविक सम्झौता होइन।"
+            : "This is a synthetic sample contract: invented people and company, not a real contract."}
         </p>
       )}
 
@@ -134,46 +135,50 @@ export function ResultView({
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl font-bold">
-          {t(UI.agency)}{" "}
-          {data.agency.sample_data && (
-            <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">{t(UI.sampleData)}</span>
-          )}
-        </h2>
-        <div className="rounded-lg border bg-white p-3">
-          {data.agency.result === "not_given" &&
-            (lang === "ne" ? "सम्झौतामा एजेन्सीको नाम भेटिएन।" : "No agency name found in the document.")}
-          {data.agency.result === "not_found" && (
-            <p>
+        <h2 className="mb-3 text-xl font-bold">{t(UI.agency)}</h2>
+        {data.agency.skipped ? (
+          <div className="space-y-2">
+            <p className="text-sm text-slate-700">
               {lang === "ne"
-                ? `“${data.agency.queried ?? data.agency.queried_licence_no}” ${data.agency.sample_data ? "नमूना सूचीमा" : "विभागको दर्ता सूचीमा"} भेटिएन। इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।`
-                : `“${data.agency.queried ?? data.agency.queried_licence_no}” was not found in the ${data.agency.sample_data ? "sample list" : "DoFE register"}. Check the licence number on dofe.gov.np.`}
+                ? "नमूना सम्झौतामा वास्तविक एजेन्सीको नाम राखिएको छैन। आफ्नो सम्झौता जाँच्दा रक्षाले एजेन्सीलाई विभागको दर्ता सूचीसँग मिलाउँछ। तल कुनै पनि एजेन्सी आफैं खोज्नुहोस्: यो वास्तविक डाटा हो।"
+                : "The sample contract does not name a real agency. When you check your own contract, Raksha matches the agency against DoFE's register. Search any agency yourself below: this is real data."}
             </p>
-          )}
-          {data.agency.matched && (
-            <>
+            <AgencyLookup />
+          </div>
+        ) : (
+          <div className="rounded-lg border bg-white p-3">
+            {data.agency.result === "not_given" &&
+              (lang === "ne" ? "सम्झौतामा एजेन्सीको नाम भेटिएन।" : "No agency name found in the document.")}
+            {data.agency.result === "not_found" && (
               <p>
-                <b>{data.agency.matched.name}</b> · {data.agency.matched.licence_no}
-                {data.agency.matched.district ? ` · ${data.agency.matched.district}` : ""} ·{" "}
-                <span className={`rounded px-2 py-0.5 text-sm font-bold text-white ${data.agency.result === "active" ? "bg-emerald-600" : data.agency.result === "inactive" || data.agency.result === "expired" ? "bg-amber-600" : "bg-red-700"}`}>
-                  {data.agency.result.toUpperCase()}
-                </span>
+                {lang === "ne"
+                  ? `“${data.agency.queried ?? data.agency.queried_licence_no}” विभागको दर्ता सूचीमा भेटिएन। इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।`
+                  : `“${data.agency.queried ?? data.agency.queried_licence_no}” was not found in the DoFE register. Check the licence number on dofe.gov.np.`}
               </p>
-              <p className="mt-1 text-sm text-slate-600">
-                {data.agency.sample_data
-                  ? lang === "ne" ? "यो काल्पनिक नमूना सूची हो; वास्तविक सूची होइन।" : "This is an invented sample list, not real licence data."
-                  : lang === "ne"
+            )}
+            {data.agency.matched && (
+              <>
+                <p>
+                  <b>{data.agency.matched.name}</b> · {data.agency.matched.licence_no}
+                  {data.agency.matched.district ? ` · ${data.agency.matched.district}` : ""} ·{" "}
+                  <span className={`rounded px-2 py-0.5 text-sm font-bold text-white ${data.agency.result === "active" ? "bg-emerald-600" : data.agency.result === "inactive" || data.agency.result === "expired" ? "bg-amber-600" : "bg-red-700"}`}>
+                    {data.agency.result.toUpperCase()}
+                  </span>
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {lang === "ne"
                     ? `स्रोत: वैदेशिक रोजगार विभागको दर्ता सूची (${digits(data.agency.snapshot_date ?? "", lang)} को प्रति)। ${data.agency.by === "licence_no" ? "इजाजत नम्बरले मिलाइएको।" : "नामले मिलाइएको: यकिन गर्न नम्बर जाँच्नुहोस्।"} कुनै रकम तिर्नुअघि dofe.gov.np मा फेरि जाँच्नुहोस्।`
                     : `Source: DoFE register (copy of ${data.agency.snapshot_date}). ${data.agency.by === "licence_no" ? "Matched by licence number." : "Matched by name: check the number to be sure."} Check dofe.gov.np again before paying anything.`}
-              </p>
-            </>
-          )}
-          {!data.agency.sample_data && data.agency.result !== "not_given" && (
-            <a className="mt-1 inline-block text-sm underline" href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency" target="_blank" rel="noreferrer">
-              foreignjob.dofe.gov.np
-            </a>
-          )}
-        </div>
+                </p>
+              </>
+            )}
+            {data.agency.result !== "not_given" && (
+              <a className="mt-1 inline-block text-sm underline" href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency" target="_blank" rel="noreferrer">
+                foreignjob.dofe.gov.np
+              </a>
+            )}
+          </div>
+        )}
       </section>
 
       <section>

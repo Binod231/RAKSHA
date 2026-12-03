@@ -1,11 +1,10 @@
-import { SAMPLE_AGENCIES } from "./agency";
 import { buildResult } from "./pipeline";
 import type { AnalysisResult, Extraction, Promise_ } from "./types";
 
 /**
  * Demo mode. The three documents are SYNTHETIC: invented people, invented agencies, no real contract.
  * The extraction below is what the model returns for the matching file in /public/samples.
- * The flags, verdict, questions and complaint are produced by the same rules engine as a real analysis.
+ * The flags, verdict, questions and complaint are produced by the same rules engine as a real analysis. No agency is named: real agencies are never put in a made-up contract.
  */
 export type DemoCase = {
   slug: "bad" | "risky" | "good";
@@ -42,7 +41,7 @@ export const DEMO_CASES: DemoCase[] = [
       document_language: "English",
       destination_country: "Malaysia",
       agency_licence_no: null,
-      agency_name: "Everest Quick Visa Sample Pvt. Ltd.",
+      agency_name: null,
       job_title: "Factory operator",
       monthly_wage: { amount: 1200, currency: "MYR" },
       hours_per_day: 12,
@@ -86,7 +85,7 @@ export const DEMO_CASES: DemoCase[] = [
       document_language: "English",
       destination_country: "Qatar",
       agency_licence_no: null,
-      agency_name: "Koshi Sample Placement Services",
+      agency_name: null,
       job_title: "Security guard",
       monthly_wage: { amount: 1300, currency: "QAR" },
       hours_per_day: 10,
@@ -125,7 +124,7 @@ export const DEMO_CASES: DemoCase[] = [
       document_language: "English and Nepali",
       destination_country: "UAE",
       agency_licence_no: null,
-      agency_name: "Himal Sample Manpower Pvt. Ltd.",
+      agency_name: null,
       job_title: "Hotel housekeeping staff",
       monthly_wage: { amount: 1100, currency: "AED" },
       hours_per_day: 8,
@@ -155,5 +154,5 @@ export const DEMO_CASES: DemoCase[] = [
 
 export function demoResult(slug: DemoCase["slug"]): AnalysisResult {
   const c = DEMO_CASES.find((d) => d.slug === slug)!;
-  return buildResult(c.terms, SAMPLE_AGENCIES, 0, { sample: true, promise: c.promise });
+  return buildResult(c.terms, [], 0, { demo: true, promise: c.promise });
 }

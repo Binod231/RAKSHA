@@ -316,8 +316,8 @@ const rules: Rule[] = [
   },
 
   // 10. No agency named
-  (t) =>
-    !t.agency_name
+  (t, a) =>
+    !t.agency_name && !t.agency_licence_no && !a.skipped
       ? [
           {
             id: "NO_AGENCY",
@@ -423,12 +423,10 @@ const rules: Rule[] = [
     ];
   },
 
-  // 14. Agency status from the DoFE register (or the invented demo list in demo mode)
+  // 14. Agency status from the DoFE register
   (_t, a) => {
-    const where = a.sample_data
-      ? { ne: "नमूना सूची", en: "sample list" }
-      : { ne: "विभागको दर्ता सूची", en: "DoFE register" };
-    const src = a.sample_data ? SOURCES.act : SOURCES.dofeRegister;
+    const where = { ne: "विभागको दर्ता सूची", en: "DoFE register" };
+    const src = SOURCES.dofeRegister;
     const named = a.matched ? `${a.matched.name} (${a.matched.licence_no})` : undefined;
     if (a.result === "blocked" || a.result === "suspended") {
       const blocked = a.result === "blocked";
@@ -441,8 +439,8 @@ const rules: Rule[] = [
             en: `Agency is listed as ${blocked ? "BLOCKED" : "SUSPENDED"} (${where.en})`,
           },
           why: {
-            ne: `${where.ne}मा यो एजेन्सीको अवस्था ${blocked ? "Blocked" : "Suspended"} छ। यस्तो अवस्थामा एजेन्सीले कामदार पठाउनु हुँदैन र इजाजत बिना व्यवसाय गर्नु अपराध हो (वैदेशिक रोजगार ऐन, दफा १०, ४३)।${a.sample_data ? " यो काल्पनिक नमूना सूची हो।" : " कुनै रकम तिर्नुअघि विभागसँग यकिन गर्नुहोस्।"}`,
-            en: `The ${where.en} shows this agency as ${blocked ? "Blocked" : "Suspended"}. An agency in that state should not be sending workers, and running foreign employment business without a valid licence is an offence (Foreign Employment Act 2007, sections 10 and 43).${a.sample_data ? " This is an invented sample list." : " Confirm with DoFE before paying anything."}`,
+            ne: `${where.ne}मा यो एजेन्सीको अवस्था ${blocked ? "Blocked" : "Suspended"} छ। यस्तो अवस्थामा एजेन्सीले कामदार पठाउनु हुँदैन र इजाजत बिना व्यवसाय गर्नु अपराध हो (वैदेशिक रोजगार ऐन, दफा १०, ४३)। कुनै रकम तिर्नुअघि विभागसँग यकिन गर्नुहोस्।`,
+            en: `The ${where.en} shows this agency as ${blocked ? "Blocked" : "Suspended"}. An agency in that state should not be sending workers, and running foreign employment business without a valid licence is an offence (Foreign Employment Act 2007, sections 10 and 43). Confirm with DoFE before paying anything.`,
           },
           action: { ne: "कुनै पैसा नतिर्नुहोस्; विभागमा एजेन्सी जाँच गराउनुहोस्।", en: "Pay nothing; have DoFE verify the agency." },
           question: { ne: "तपाईंको एजेन्सीको इजाजतपत्र अहिले मान्य छ? प्रमाण देखाउनुहोस्।", en: "Is your licence valid today? Please show proof." },
@@ -481,8 +479,8 @@ const rules: Rule[] = [
             en: `Agency not found in the ${where.en}`,
           },
           why: {
-            ne: `सम्झौतामा लेखिएको एजेन्सी (${a.queried ?? a.queried_licence_no}) ${where.ne}मा फेला परेन। नाम फरक लेखिएको वा इजाजत नभएको हुन सक्छ। ${a.sample_data ? "यो नमूना सूची हो।" : "इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।"}`,
-            en: `The agency written in the contract (${a.queried ?? a.queried_licence_no}) was not found in the ${where.en}. The name may be written differently, or the agency may not be licensed. ${a.sample_data ? "This is an invented sample list." : "Check the licence number on dofe.gov.np."}`,
+            ne: `सम्झौतामा लेखिएको एजेन्सी (${a.queried ?? a.queried_licence_no}) ${where.ne}मा फेला परेन। नाम फरक लेखिएको वा इजाजत नभएको हुन सक्छ। इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।`,
+            en: `The agency written in the contract (${a.queried ?? a.queried_licence_no}) was not found in the ${where.en}. The name may be written differently, or the agency may not be licensed. Check the licence number on dofe.gov.np.`,
           },
           action: { ne: "इजाजत नम्बर माग्नुहोस् र विभागमा जाँच्नुहोस्।", en: "Ask for the licence number and check it with DoFE." },
           question: { ne: "तपाईंको इजाजतपत्र नम्बर कति हो?", en: "What is your licence number?" },

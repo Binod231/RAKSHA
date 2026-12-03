@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   const agencies = await agencyCandidates(terms.agency_name, terms.agency_licence_no);
   const snapshot = agencies[0]?.snapshot_date ?? "2026-12-03";
   const seconds = Math.round((Date.now() - started) / 100) / 10;
-  const result = buildResult(terms, agencies, seconds, { sample: false, snapshot, promise });
+  const result = buildResult(terms, agencies, seconds, { snapshot, promise });
 
   const { data: saved, error } = await admin
     .from("analyses")
