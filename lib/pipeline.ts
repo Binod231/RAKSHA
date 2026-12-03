@@ -1,12 +1,18 @@
 import { checkAgency, type AgencyRow } from "./agency";
 import { buildComplaint } from "./complaint";
 import { buildQuestions, evaluate } from "./rules";
-import type { AnalysisResult, Extraction } from "./types";
+import type { AnalysisResult, Extraction, Promise_ } from "./types";
 
 /** Pure and deterministic: the model extracted the facts, this code decides the flags. Runs in browser and server. */
-export function buildResult(terms: Extraction, agencies: AgencyRow[], seconds: number): AnalysisResult {
-  const agency = checkAgency(terms.agency_name, agencies);
-  const { flags, verdict } = evaluate(terms, agency);
+export function buildResult(
+  terms: Extraction,
+  agencies: AgencyRow[],
+  seconds: number,
+  opts: { sample: boolean; snapshot?: string; promise?: Promise_ | null },
+): AnalysisResult {
+  const agency = checkAgency(terms.agency_name, terms.agency_licence_no, agencies, opts);
+  const promise = opts.promise ?? null;
+  const { flags, verdict } = evaluate(terms, agency, promise);
   return {
     verdict,
     terms,
@@ -14,6 +20,7 @@ export function buildResult(terms: Extraction, agencies: AgencyRow[], seconds: n
     questions: buildQuestions(flags),
     complaint: buildComplaint(terms, flags, agency),
     agency,
+    promise,
     seconds,
   };
 }

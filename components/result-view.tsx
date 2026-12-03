@@ -2,6 +2,9 @@
 import { useState, type ReactNode } from "react";
 import type { AnalysisResult, Flag, Verdict } from "@/lib/types";
 import { UI, useLang, useT } from "./lang";
+import { moneyView } from "@/lib/calc";
+import { digits, fmt } from "@/lib/format";
+import { SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
 
 const VERDICT = {
   safe: { ui: UI.verdictSafe, icon: "✓", cls: "bg-emerald-600" },
@@ -89,7 +92,7 @@ export function ResultView({
             <p className="text-2xl font-extrabold leading-tight">{t(v.ui)}</p>
             <p className="mt-1 text-base opacity-95" data-testid="impact-line">
               {lang === "ne"
-                ? `${serious} वटा रातो झण्डा भेटियो${data.seconds > 0 ? ` · ${data.seconds} सेकेन्डमा जाँचियो` : ""}`
+                ? `${digits(serious, lang)} वटा रातो झण्डा भेटियो${data.seconds > 0 ? ` · ${digits(data.seconds, lang)} सेकेन्डमा जाँचियो` : ""}`
                 : `${serious} red flag${serious === 1 ? "" : "s"} found${data.seconds > 0 ? ` · checked in ${data.seconds} seconds` : ""}`}
             </p>
           </div>
@@ -98,6 +101,9 @@ export function ResultView({
       </section>
 
       <p className="text-lg leading-relaxed">{t(data.terms.summary)}</p>
+
+      <MoneyCard data={data} />
+      <PromiseTable data={data} />
 
       {actions}
 
@@ -129,26 +135,45 @@ export function ResultView({
 
       <section>
         <h2 className="mb-3 text-xl font-bold">
-          {t(UI.agency)} <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">{t(UI.sampleData)}</span>
+          {t(UI.agency)}{" "}
+          {data.agency.sample_data && (
+            <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">{t(UI.sampleData)}</span>
+          )}
         </h2>
-        <p className="rounded-lg border bg-white p-3">
+        <div className="rounded-lg border bg-white p-3">
           {data.agency.result === "not_given" &&
             (lang === "ne" ? "सम्झौतामा एजेन्सीको नाम भेटिएन।" : "No agency name found in the document.")}
-          {data.agency.result === "not_found" &&
-            (lang === "ne"
-              ? `“${data.agency.queried}” नमूना सूचीमा भेटिएन। वास्तविक इजाजतपत्र dofe.gov.np मा जाँच्नुहोस्।`
-              : `“${data.agency.queried}” is not in the sample list. Check the real licence on dofe.gov.np.`)}
+          {data.agency.result === "not_found" && (
+            <p>
+              {lang === "ne"
+                ? `“${data.agency.queried ?? data.agency.queried_licence_no}” ${data.agency.sample_data ? "नमूना सूचीमा" : "विभागको दर्ता सूचीमा"} भेटिएन। इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।`
+                : `“${data.agency.queried ?? data.agency.queried_licence_no}” was not found in the ${data.agency.sample_data ? "sample list" : "DoFE register"}. Check the licence number on dofe.gov.np.`}
+            </p>
+          )}
           {data.agency.matched && (
             <>
-              <b>{data.agency.matched.name}</b> · {data.agency.matched.licence_no} · <b>{data.agency.result.toUpperCase()}</b>
-              <span className="mt-1 block text-sm text-slate-600">
-                {lang === "ne"
-                  ? "यो काल्पनिक नमूना सूची हो; वास्तविक सूची होइन।"
-                  : "This is an invented sample list, not real licence data."}
-              </span>
+              <p>
+                <b>{data.agency.matched.name}</b> · {data.agency.matched.licence_no}
+                {data.agency.matched.district ? ` · ${data.agency.matched.district}` : ""} ·{" "}
+                <span className={`rounded px-2 py-0.5 text-sm font-bold text-white ${data.agency.result === "active" ? "bg-emerald-600" : data.agency.result === "inactive" || data.agency.result === "expired" ? "bg-amber-600" : "bg-red-700"}`}>
+                  {data.agency.result.toUpperCase()}
+                </span>
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                {data.agency.sample_data
+                  ? lang === "ne" ? "यो काल्पनिक नमूना सूची हो; वास्तविक सूची होइन।" : "This is an invented sample list, not real licence data."
+                  : lang === "ne"
+                    ? `स्रोत: वैदेशिक रोजगार विभागको दर्ता सूची (${digits(data.agency.snapshot_date ?? "", lang)} को प्रति)। ${data.agency.by === "licence_no" ? "इजाजत नम्बरले मिलाइएको।" : "नामले मिलाइएको: यकिन गर्न नम्बर जाँच्नुहोस्।"} कुनै रकम तिर्नुअघि dofe.gov.np मा फेरि जाँच्नुहोस्।`
+                    : `Source: DoFE register (copy of ${data.agency.snapshot_date}). ${data.agency.by === "licence_no" ? "Matched by licence number." : "Matched by name: check the number to be sure."} Check dofe.gov.np again before paying anything.`}
+              </p>
             </>
           )}
-        </p>
+          {!data.agency.sample_data && data.agency.result !== "not_given" && (
+            <a className="mt-1 inline-block text-sm underline" href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency" target="_blank" rel="noreferrer">
+              foreignjob.dofe.gov.np
+            </a>
+          )}
+        </div>
       </section>
 
       <section>
@@ -193,5 +218,90 @@ export function ResultView({
         </ul>
       </section>
     </article>
+  );
+}
+
+function MoneyCard({ data }: { data: AnalysisResult }) {
+  const t = useT();
+  const { lang } = useLang();
+  const m = moneyView(data.terms);
+  if (!m.feesAskedNpr && m.takeHome == null) return null;
+  const cur = m.wage?.currency ?? "";
+  return (
+    <section className="rounded-xl border-2 border-slate-800 bg-white p-4" data-testid="money-card">
+      <h2 className="mb-2 text-xl font-bold">{t({ ne: "पैसाको हिसाब", en: "The money" })}</h2>
+      <ul className="space-y-2">
+        {m.feesAskedNpr > 0 && (
+          <li>
+            {lang === "ne" ? (
+              <>तपाईंले तिर्नुपर्ने: <b>रु {fmt(m.feesAskedNpr, lang)}</b>
+                {m.freeVisaCountry && (
+                  <>। नीति अनुसार सेवा शुल्क बढीमा रु {fmt(SERVICE_CHARGE_CAP_NPR, lang)} हो र भिसा/टिकट रोजगारदाताले तिर्छ।{" "}
+                    {m.mustNotPayNpr > 0 && <b className="text-red-700">कम्तीमा रु {fmt(m.mustNotPayNpr, lang)} तिर्नु पर्दैन।</b>}</>
+                )}</>
+            ) : (
+              <>You are asked to pay: <b>NPR {fmt(m.feesAskedNpr, lang)}</b>
+                {m.freeVisaCountry && (
+                  <>. Under the policy the service charge is at most NPR {fmt(SERVICE_CHARGE_CAP_NPR, lang)} and the employer pays the visa and ticket.{" "}
+                    {m.mustNotPayNpr > 0 && <b className="text-red-700">At least NPR {fmt(m.mustNotPayNpr, lang)} of this should not be charged to you.</b>}</>
+                )}</>
+            )}
+          </li>
+        )}
+        {m.otherCurrencyFees && (
+          <li className="text-sm text-slate-600">
+            {t({ ne: "अर्को मुद्रामा लेखिएका शुल्क यहाँ जोडिएका छैनन्।", en: "Fees written in other currencies are not added here." })}
+          </li>
+        )}
+        {m.wage && m.takeHome != null && m.monthlyDeduction != null && (
+          <li>
+            {lang === "ne" ? (
+              <>मासिक तलब {digits(m.wage.amount, lang)} {cur}, कटौती {digits(m.monthlyDeduction, lang)} {cur}
+                {m.deductionMonths ? ` (${digits(m.deductionMonths, lang)} महिना)` : ""}: हातमा आउने <b>{digits(m.takeHome, lang)} {cur}</b>
+                {m.totalDeducted ? `। जम्मा कटौती ${digits(m.totalDeducted, lang)} ${cur}।` : ""}</>
+            ) : (
+              <>Monthly wage {m.wage.amount} {cur}, deduction {m.monthlyDeduction} {cur}
+                {m.deductionMonths ? ` for ${m.deductionMonths} months` : ""}: take-home <b>{m.takeHome} {cur}</b>
+                {m.totalDeducted ? `. Total deducted ${m.totalDeducted} ${cur}.` : "."}</>
+            )}
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function PromiseTable({ data }: { data: AnalysisResult }) {
+  const t = useT();
+  const { lang } = useLang();
+  const p = data.promise;
+  if (!p) return null;
+  const x = data.terms;
+  const rows: [string, string, string, boolean][] = [];
+  const diffLabel = (flagId: string) => data.flags.some((f) => f.id === flagId);
+  if (p.job) rows.push([t({ ne: "काम", en: "Job" }), p.job, x.job_title ?? "?", diffLabel("PROMISE_JOB")]);
+  if (p.wage) rows.push([t({ ne: "मासिक तलब", en: "Monthly wage" }), `${p.wage.amount} ${p.wage.currency}`, x.monthly_wage.amount != null ? `${x.monthly_wage.amount} ${x.monthly_wage.currency ?? ""}` : "?", diffLabel("PROMISE_WAGE")]);
+  if (p.fee_npr != null) rows.push([t({ ne: "तपाईंले तिर्ने शुल्क", en: "Fees you pay" }), `NPR ${p.fee_npr}`, `NPR ${x.worker_fees.filter((f) => !f.currency || /npr|rs|रु/i.test(f.currency)).reduce((s, f) => s + (f.amount ?? 0), 0)}`, diffLabel("PROMISE_FEE")]);
+  if (p.hours_per_day != null) rows.push([t({ ne: "दैनिक घण्टा", en: "Hours per day" }), String(p.hours_per_day), x.hours_per_day != null ? String(x.hours_per_day) : "?", diffLabel("PROMISE_HOURS")]);
+  if (p.contract_months != null) rows.push([t({ ne: "अवधि (महिना)", en: "Length (months)" }), String(p.contract_months), x.contract_months != null ? String(x.contract_months) : "?", diffLabel("PROMISE_DURATION")]);
+  if (!rows.length) return null;
+  return (
+    <section data-testid="promise-table">
+      <h2 className="mb-3 text-xl font-bold">{t({ ne: "भनिएको कुरा र सम्झौता", en: "What you were told vs the contract" })}</h2>
+      <div className="overflow-hidden rounded-lg border bg-white">
+        <div className="grid grid-cols-3 bg-slate-100 p-2 text-sm font-bold">
+          <span />
+          <span>{t({ ne: "भनिएको", en: "Told" })}</span>
+          <span>{t({ ne: "सम्झौतामा", en: "In contract" })}</span>
+        </div>
+        {rows.map(([label, told, got, bad], i) => (
+          <div key={i} className={`grid grid-cols-3 gap-1 border-t p-2 ${bad ? "bg-red-50 font-semibold text-red-900" : ""}`}>
+            <span>{label}</span>
+            <span>{digits(told, lang)}</span>
+            <span>{digits(got, lang)} {bad ? "✕" : "✓"}</span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

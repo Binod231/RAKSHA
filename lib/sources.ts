@@ -1,6 +1,6 @@
 /**
  * Every rule cites one of these. Checked on 2026-12-03 against the documents themselves
- * (the Act text) or the named publisher. Figures can change: tell users to confirm with DoFE.
+ * (the Act text), DoFE's own pages, or the named publisher. Figures can change: tell users to confirm with DoFE.
  */
 export const SOURCES = {
   act: {
@@ -27,9 +27,17 @@ export const SOURCES = {
     label: "Amnesty International, Dec 2017: almost two-thirds of surveyed Nepali workers paid excessive or illegal fees",
     url: "https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/",
   },
-  callCentre: {
-    label: "Online Khabar: government call centre for migrant worker complaints (1141 inside Nepal)",
-    url: "https://english.onlinekhabar.com/govt-opens-call-centre-to-listen-to-complaints-of-migrant-workers-abroad.html",
+  dofeContact: {
+    label: "DoFE contact page (toll free 1140, 01-4792671, info@dofe.gov.np)",
+    url: "https://dofe.gov.np/contact-us/",
+  },
+  dofeComplaints: {
+    label: "DoFE online complaint and case system",
+    url: "https://ujuri.dofe.gov.np",
+  },
+  dofeRegister: {
+    label: "DoFE register of recruitment agencies (snapshot 3 Dec 2026)",
+    url: "https://foreignjob.dofe.gov.np/Home/RecruitmentAgency",
   },
   dofe: { label: "Department of Foreign Employment", url: "https://dofe.gov.np" },
 } as const;

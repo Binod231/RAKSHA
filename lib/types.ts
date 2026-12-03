@@ -34,15 +34,29 @@ const Money = z.object({
   amount: z.number().nullable(),
   currency: z.string().nullable(),
   category: FeeCategory,
+  per: z.enum(["month", "once", "unclear"]),
+  months: z.number().nullable(),
 });
 
 /** What the model must return. Facts only: the code, not the model, decides what is a red flag. */
 export const ExtractionSchema = z.object({
   is_employment_document: z.boolean(),
   document_language: z.string(),
+  /** Exact sentences copied from the document, in its own language, BEFORE the decisions below. null if absent. */
+  clauses: z.object({
+    wage: z.string().nullable(),
+    hours: z.string().nullable(),
+    housing: z.string().nullable(),
+    fees_paid_by_worker: z.string().nullable(),
+    deductions: z.string().nullable(),
+    passport: z.string().nullable(),
+    return_ticket: z.string().nullable(),
+    termination: z.string().nullable(),
+  }),
   destination_country: z.enum(COUNTRIES),
   employer_name: z.string().nullable(),
   agency_name: z.string().nullable(),
+  agency_licence_no: z.string().nullable(),
   job_title: z.string().nullable(),
   monthly_wage: z.object({ amount: z.number().nullable(), currency: z.string().nullable() }),
   hours_per_day: z.number().nullable(),
@@ -78,11 +92,27 @@ export type Flag = {
 
 export type Verdict = "safe" | "risky" | "do_not_sign";
 
+export type AgencyStatus = "active" | "blocked" | "suspended" | "inactive" | "expired";
+
 export type AgencyCheck = {
   queried: string | null;
-  result: "licensed" | "suspended" | "revoked" | "not_found" | "not_given";
-  matched?: { name: string; licence_no: string; status: string };
-  sample_data: true;
+  queried_licence_no?: string | null;
+  result: AgencyStatus | "not_found" | "not_given";
+  matched?: { name: string; licence_no: string; status: AgencyStatus; district?: string; address?: string };
+  /** how the record was found */
+  by?: "licence_no" | "name";
+  /** true for the invented demo list, false for the DoFE register snapshot */
+  sample_data: boolean;
+  snapshot_date?: string;
+};
+
+/** What the recruiter promised, typed by the worker. Every field is optional. */
+export type Promise_ = {
+  job?: string;
+  wage?: { amount: number; currency: string };
+  hours_per_day?: number;
+  contract_months?: number;
+  fee_npr?: number;
 };
 
 export type Office = { name: Bi; contact: string; note: Bi };
@@ -96,5 +126,6 @@ export type AnalysisResult = {
   questions: Bi[];
   complaint: Complaint;
   agency: AgencyCheck;
+  promise?: Promise_ | null;
   seconds: number;
 };

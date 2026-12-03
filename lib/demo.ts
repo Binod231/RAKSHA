@@ -1,6 +1,6 @@
 import { SAMPLE_AGENCIES } from "./agency";
 import { buildResult } from "./pipeline";
-import type { AnalysisResult, Extraction } from "./types";
+import type { AnalysisResult, Extraction, Promise_ } from "./types";
 
 /**
  * Demo mode. The three documents are SYNTHETIC: invented people, invented agencies, no real contract.
@@ -13,9 +13,13 @@ export type DemoCase = {
   title: { ne: string; en: string };
   blurb: { ne: string; en: string };
   terms: Extraction;
+  /** what the recruiter promised, shown in the demo for the contract that differs from it */
+  promise?: Promise_;
 };
 
+const clauses = { wage: null, hours: null, housing: null, fees_paid_by_worker: null, deductions: null, passport: null, return_ticket: null, termination: null };
 const base = {
+  clauses,
   is_employment_document: true,
   employer_name: "Synthetic Employer Co. (invented)",
   passport_held_by_employer: "no" as const,
@@ -32,10 +36,12 @@ export const DEMO_CASES: DemoCase[] = [
       ne: "पासपोर्ट राखिने, ठूलो शुल्क, खारेज भएको एजेन्सी।",
       en: "Passport kept, large fees, revoked agency.",
     },
+    promise: { job: "Supervisor", wage: { amount: 1800, currency: "MYR" }, hours_per_day: 8, contract_months: 24, fee_npr: 10000 },
     terms: {
       ...base,
       document_language: "English",
       destination_country: "Malaysia",
+      agency_licence_no: null,
       agency_name: "Everest Quick Visa Sample Pvt. Ltd.",
       job_title: "Factory operator",
       monthly_wage: { amount: 1200, currency: "MYR" },
@@ -45,10 +51,10 @@ export const DEMO_CASES: DemoCase[] = [
       housing: "unclear",
       food: "unclear",
       contract_months: 36,
-      deductions: [{ description: "Agency recovery fee, 6 months", amount: 300, currency: "MYR", category: "service_charge" }],
+      deductions: [{ description: "Agency recovery fee, 6 months", amount: 300, currency: "MYR", category: "service_charge", per: "month", months: 6 }],
       worker_fees: [
-        { description: "Service charge", amount: 85000, currency: "NPR", category: "service_charge" },
-        { description: "Visa processing", amount: 40000, currency: "NPR", category: "visa" },
+        { description: "Service charge", amount: 85000, currency: "NPR", category: "service_charge", per: "once", months: null },
+        { description: "Visa processing", amount: 40000, currency: "NPR", category: "visa", per: "once", months: null },
       ],
       passport_held_by_employer: "yes",
       return_ticket_paid_by: "worker",
@@ -79,6 +85,7 @@ export const DEMO_CASES: DemoCase[] = [
       ...base,
       document_language: "English",
       destination_country: "Qatar",
+      agency_licence_no: null,
       agency_name: "Koshi Sample Placement Services",
       job_title: "Security guard",
       monthly_wage: { amount: 1300, currency: "QAR" },
@@ -90,8 +97,8 @@ export const DEMO_CASES: DemoCase[] = [
       contract_months: 24,
       deductions: [],
       worker_fees: [
-        { description: "Service charge", amount: 10000, currency: "NPR", category: "service_charge" },
-        { description: "Medical examination", amount: 6500, currency: "NPR", category: "medical" },
+        { description: "Service charge", amount: 10000, currency: "NPR", category: "service_charge", per: "once", months: null },
+        { description: "Medical examination", amount: 6500, currency: "NPR", category: "medical", per: "once", months: null },
       ],
       return_ticket_paid_by: "employer",
       summary: {
@@ -117,6 +124,7 @@ export const DEMO_CASES: DemoCase[] = [
       ...base,
       document_language: "English and Nepali",
       destination_country: "UAE",
+      agency_licence_no: null,
       agency_name: "Himal Sample Manpower Pvt. Ltd.",
       job_title: "Hotel housekeeping staff",
       monthly_wage: { amount: 1100, currency: "AED" },
@@ -127,7 +135,7 @@ export const DEMO_CASES: DemoCase[] = [
       food: "provided",
       contract_months: 24,
       deductions: [],
-      worker_fees: [{ description: "Service charge", amount: 10000, currency: "NPR", category: "service_charge" }],
+      worker_fees: [{ description: "Service charge", amount: 10000, currency: "NPR", category: "service_charge", per: "once", months: null }],
       return_ticket_paid_by: "employer",
       summary: {
         ne: "२४ महिनाको होटल सेवा कामको सम्झौता, मासिक १,१०० दिरहम। दैनिक ८ घण्टा, हप्तामा ६ दिन। बसोबास, खाना र टिकट कम्पनीले दिन्छ।",
@@ -147,5 +155,5 @@ export const DEMO_CASES: DemoCase[] = [
 
 export function demoResult(slug: DemoCase["slug"]): AnalysisResult {
   const c = DEMO_CASES.find((d) => d.slug === slug)!;
-  return buildResult(c.terms, SAMPLE_AGENCIES, 0);
+  return buildResult(c.terms, SAMPLE_AGENCIES, 0, { sample: true, promise: c.promise });
 }

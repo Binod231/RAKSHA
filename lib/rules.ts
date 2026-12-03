@@ -1,13 +1,15 @@
+import { isNpr } from "./currency";
 import { SERVICE_CHARGE_CAP_NPR, SOURCES } from "./sources";
-import { FREE_VISA_COUNTRIES, type AgencyCheck, type Bi, type Extraction, type Flag, type Verdict } from "./types";
+import { FREE_VISA_COUNTRIES, type AgencyCheck, type Bi, type Extraction, type Flag, type Promise_, type Verdict } from "./types";
 
-const isNpr = (c?: string | null) => !!c && /^(npr|nrs?|rs\.?|रु\.?|रुपैयाँ|nepali rupees?)$/i.test(c.trim());
 const inFreeVisaCountry = (t: Extraction) => (FREE_VISA_COUNTRIES as readonly string[]).includes(t.destination_country);
+
+const nameWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
 
 const money = (m: { amount?: number | null; currency?: string | null }) =>
   m.amount != null ? `${m.currency ?? ""} ${m.amount}`.trim() : "amount not stated";
 
-type Rule = (t: Extraction, agency: AgencyCheck) => Flag[];
+type Rule = (t: Extraction, agency: AgencyCheck, promise: Promise_ | null) => Flag[];
 
 const FREE_VISA_WHY: Bi = {
   ne: "जुलाई २०१५ देखि लागू निःशुल्क भिसा, निःशुल्क टिकट नीति अनुसार मलेसिया, कतार, साउदी अरब, यूएई, कुवेत, बहराइन र ओमानका लागि भिसा र हवाई टिकटको खर्च रोजगारदाताले बेहोर्नुपर्छ। एजेन्सीले लिन पाउने सेवा शुल्क बढीमा रु १०,००० हो।",
@@ -392,24 +394,80 @@ const rules: Rule[] = [
         ]
       : [],
 
-  // 14. Agency status from the (sample) list
+  // 0. The model cannot read this language reliably (tested: it invents text for Arabic and Devanagari documents)
+  (t) => {
+    const lang = t.document_language.toLowerCase();
+    if (/english|malay|bahasa/.test(lang)) return [];
+    return [
+      {
+        id: "LANGUAGE_UNRELIABLE",
+        severity: "medium",
+        title: {
+          ne: "यो भाषाको कागज हामीले भरपर्दो रूपमा पढ्न सक्दैनौं",
+          en: "We cannot read this language reliably",
+        },
+        why: {
+          ne: `कागज "${t.document_language}" भाषामा देखिन्छ। हाम्रो एआईले अंग्रेजी र मलय भाषा मात्र भरपर्दो रूपमा पढ्छ; अरबी र देवनागरीमा यसले गल्ती गर्न वा केही बनाइदिन सक्छ। त्यसैले यो नतिजालाई "सुरक्षित" नमान्नुहोस्।`,
+          en: `The document appears to be in "${t.document_language}". Our AI reads English and Malay reliably; in Arabic and Devanagari script it can make mistakes or invent text. Do not treat this result as "safe".`,
+        },
+        action: {
+          ne: "अंग्रेजी वा विभागले प्रमाणित नेपाली प्रति माग्नुहोस् र त्यो फोटो राखेर फेरि जाँच्नुहोस्। भरपर्दो व्यक्तिलाई सम्झौता पढाउनुहोस्।",
+          en: "Ask for the English or DoFE-certified Nepali copy and check that instead. Have someone you trust read the contract with you.",
+        },
+        question: {
+          ne: "यो सम्झौताको अंग्रेजी वा विभागले प्रमाणित नेपाली प्रति दिनुहोस्।",
+          en: "Please give me an English or DoFE-certified Nepali copy of this contract.",
+        },
+        source: SOURCES.act,
+      },
+    ];
+  },
+
+  // 14. Agency status from the DoFE register (or the invented demo list in demo mode)
   (_t, a) => {
-    if (a.result === "revoked" || a.result === "suspended") {
+    const where = a.sample_data
+      ? { ne: "नमूना सूची", en: "sample list" }
+      : { ne: "विभागको दर्ता सूची", en: "DoFE register" };
+    const src = a.sample_data ? SOURCES.act : SOURCES.dofeRegister;
+    const named = a.matched ? `${a.matched.name} (${a.matched.licence_no})` : undefined;
+    if (a.result === "blocked" || a.result === "suspended") {
+      const blocked = a.result === "blocked";
       return [
         {
           id: "AGENCY_STATUS",
           severity: "high",
           title: {
-            ne: a.result === "revoked" ? "एजेन्सीको इजाजतपत्र खारेज भएको छ (नमूना सूची)" : "एजेन्सी निलम्बित छ (नमूना सूची)",
-            en: a.result === "revoked" ? "Agency licence is revoked (sample list)" : "Agency is suspended (sample list)",
+            ne: `एजेन्सी ${blocked ? "रोक्का (Blocked)" : "निलम्बित"} देखिन्छ (${where.ne})`,
+            en: `Agency is listed as ${blocked ? "BLOCKED" : "SUSPENDED"} (${where.en})`,
           },
           why: {
-            ne: "इजाजत बिना वा खारेज/निलम्बित अवस्थामा वैदेशिक रोजगार व्यवसाय गर्नु अपराध हो (दफा १०, ४३)। यो नमूना सूचीको नतिजा हो, वास्तविक स्थिति विभागबाट यकिन गर्नुहोस्।",
-            en: "Running foreign employment business without a valid licence is an offence (Foreign Employment Act 2007, sections 10 and 43). This result comes from a SAMPLE list. Confirm the real status with DoFE.",
+            ne: `${where.ne}मा यो एजेन्सीको अवस्था ${blocked ? "Blocked" : "Suspended"} छ। यस्तो अवस्थामा एजेन्सीले कामदार पठाउनु हुँदैन र इजाजत बिना व्यवसाय गर्नु अपराध हो (वैदेशिक रोजगार ऐन, दफा १०, ४३)।${a.sample_data ? " यो काल्पनिक नमूना सूची हो।" : " कुनै रकम तिर्नुअघि विभागसँग यकिन गर्नुहोस्।"}`,
+            en: `The ${where.en} shows this agency as ${blocked ? "Blocked" : "Suspended"}. An agency in that state should not be sending workers, and running foreign employment business without a valid licence is an offence (Foreign Employment Act 2007, sections 10 and 43).${a.sample_data ? " This is an invented sample list." : " Confirm with DoFE before paying anything."}`,
           },
           action: { ne: "कुनै पैसा नतिर्नुहोस्; विभागमा एजेन्सी जाँच गराउनुहोस्।", en: "Pay nothing; have DoFE verify the agency." },
           question: { ne: "तपाईंको एजेन्सीको इजाजतपत्र अहिले मान्य छ? प्रमाण देखाउनुहोस्।", en: "Is your licence valid today? Please show proof." },
-          source: SOURCES.act,
+          evidence: named,
+          source: src,
+        },
+      ];
+    }
+    if (a.result === "inactive" || a.result === "expired") {
+      return [
+        {
+          id: "AGENCY_STATUS",
+          severity: "medium",
+          title: {
+            ne: a.result === "expired" ? "एजेन्सीको इजाजत नवीकरण अवधि सकिएको देखिन्छ" : "एजेन्सी निष्क्रिय (Inactive) देखिन्छ",
+            en: a.result === "expired" ? "Agency licence renewal appears to have expired" : "Agency is listed as INACTIVE",
+          },
+          why: {
+            ne: `${where.ne}मा यो एजेन्सी सक्रिय अवस्थामा छैन। इजाजतपत्र नवीकरण भएको प्रमाण माग्नुहोस् (दफा १२)।`,
+            en: `The ${where.en} does not show this agency as active. Ask for proof that the licence is renewed (Foreign Employment Act 2007, section 12).`,
+          },
+          action: { ne: "विभागसँग इजाजतको अवस्था यकिन गर्नुहोस्।", en: "Confirm the licence status with DoFE." },
+          question: { ne: "तपाईंको इजाजतपत्र नवीकरण भएको प्रमाण देखाउनुहोस्।", en: "Please show proof that your licence is renewed." },
+          evidence: named,
+          source: src,
         },
       ];
     }
@@ -418,25 +476,103 @@ const rules: Rule[] = [
         {
           id: "AGENCY_UNVERIFIED",
           severity: "medium",
-          title: { ne: "एजेन्सी नमूना सूचीमा भेटिएन", en: "Agency not found in the sample list" },
-          why: {
-            ne: "यो एप नमूना सूचीमात्र जाँच्छ। वास्तविक इजाजतपत्र विभागको वेबसाइट वा कार्यालयबाट अनिवार्य जाँच गर्नुहोस्।",
-            en: "This app checks only a SAMPLE list. You must verify the real licence with DoFE's website or office.",
+          title: {
+            ne: `एजेन्सी ${where.ne}मा भेटिएन`,
+            en: `Agency not found in the ${where.en}`,
           },
-          action: { ne: "dofe.gov.np मा वा विभागमा गई इजाजतपत्र जाँच्नुहोस्।", en: "Check the licence on dofe.gov.np or at the Department." },
+          why: {
+            ne: `सम्झौतामा लेखिएको एजेन्सी (${a.queried ?? a.queried_licence_no}) ${where.ne}मा फेला परेन। नाम फरक लेखिएको वा इजाजत नभएको हुन सक्छ। ${a.sample_data ? "यो नमूना सूची हो।" : "इजाजत नम्बरले dofe.gov.np मा जाँच्नुहोस्।"}`,
+            en: `The agency written in the contract (${a.queried ?? a.queried_licence_no}) was not found in the ${where.en}. The name may be written differently, or the agency may not be licensed. ${a.sample_data ? "This is an invented sample list." : "Check the licence number on dofe.gov.np."}`,
+          },
+          action: { ne: "इजाजत नम्बर माग्नुहोस् र विभागमा जाँच्नुहोस्।", en: "Ask for the licence number and check it with DoFE." },
           question: { ne: "तपाईंको इजाजतपत्र नम्बर कति हो?", en: "What is your licence number?" },
-          source: SOURCES.dofe,
+          source: src,
         },
       ];
     }
     return [];
   },
+
+  // 15. Contract differs from what the recruiter promised (typed by the worker)
+  (t, _a, p) => {
+    if (!p) return [];
+    const out: Flag[] = [];
+    const ev = (a: string, b: string) => `${a} → ${b}`;
+    const mk = (id: string, severity: Flag["severity"], title: Bi, why: Bi, q: Bi, evidence: string): Flag => ({
+      id,
+      severity,
+      title,
+      why,
+      action: { ne: "सम्झौतामा हस्ताक्षर नगर्नुहोस्; वाचा गरेको कुरा लिखित रूपमा सम्झौतामा राख्न लगाउनुहोस्।", en: "Do not sign. Have what you were promised written into the contract." },
+      question: q,
+      evidence,
+      source: SOURCES.act,
+    });
+    const WHY: Bi = {
+      ne: "सम्झौता श्रमिकले स्पष्ट बुझ्ने गरी तयार गरिनुपर्छ र सर्त मौखिक वाचासँग मिल्नुपर्छ (वैदेशिक रोजगार ऐन २०६४, दफा २५)। मौखिक वाचा सम्झौतामा नलेखिए प्रमाण हुँदैन। रोजगारदाताले सम्झौता अनुसार रोजगारी नदिएमा क्षतिपूर्तिको उजुरी दिन सकिन्छ (दफा ३६)।",
+      en: "The contract must be made clear to the worker and should match what was promised (Foreign Employment Act 2007, section 25). A verbal promise that is not in the contract is hard to prove. If the employer does not give the work as agreed, you can complain for compensation (section 36).",
+    };
+    const w = t.monthly_wage;
+    if (p.wage && w.amount != null && w.currency && w.currency.toUpperCase() === p.wage.currency.toUpperCase() && w.amount < p.wage.amount * 0.95) {
+      out.push(
+        mk("PROMISE_WAGE", "high",
+          { ne: "सम्झौताको तलब वाचा गरिएको भन्दा कम छ", en: "The contract wage is lower than promised" },
+          WHY,
+          { ne: `तपाईंले ${p.wage.amount} ${p.wage.currency} भन्नुभएको थियो, सम्झौतामा ${w.amount} छ। किन फरक?`, en: `You told me ${p.wage.amount} ${p.wage.currency}, the contract says ${w.amount}. Why is it different?` },
+          ev(`${p.wage.amount} ${p.wage.currency} promised`, `${w.amount} ${w.currency} in contract`)),
+      );
+    }
+    if (p.job && t.job_title) {
+      const a = new Set(nameWords(p.job));
+      const overlap = nameWords(t.job_title).some((x) => a.has(x));
+      if (a.size && !overlap) {
+        out.push(
+          mk("PROMISE_JOB", "high",
+            { ne: "सम्झौतामा काम वाचा गरिएको भन्दा फरक छ", en: "The job in the contract differs from the one promised" },
+            WHY,
+            { ne: `मलाई "${p.job}" भनिएको थियो, सम्झौतामा "${t.job_title}" छ। कुन काम हो?`, en: `I was told "${p.job}", the contract says "${t.job_title}". Which job is it?` },
+            ev(p.job, t.job_title)),
+        );
+      }
+    }
+    if (p.fee_npr != null) {
+      const paid = t.worker_fees.filter((f) => !f.currency || /^(npr|nrs?|rs\.?|रु\.?)$/i.test(f.currency.trim())).reduce((s, f) => s + (f.amount ?? 0), 0);
+      if (paid > p.fee_npr + 1000) {
+        out.push(
+          mk("PROMISE_FEE", "high",
+            { ne: "तिर्नुपर्ने शुल्क भनिएको भन्दा बढी छ", en: "The fees you must pay are higher than you were told" },
+            WHY,
+            { ne: `मलाई रु ${p.fee_npr} भनिएको थियो, सम्झौतामा रु ${paid} छ। थप रकम किन?`, en: `I was told NPR ${p.fee_npr}, the contract shows NPR ${paid}. Why the extra?` },
+            ev(`NPR ${p.fee_npr} promised`, `NPR ${paid} in contract`)),
+        );
+      }
+    }
+    if (p.hours_per_day != null && t.hours_per_day != null && t.hours_per_day > p.hours_per_day + 1) {
+      out.push(
+        mk("PROMISE_HOURS", "medium",
+          { ne: "कामको समय वाचा गरिएको भन्दा बढी छ", en: "Working hours are longer than promised" },
+          WHY,
+          { ne: "मलाई कम घण्टा भनिएको थियो। सम्झौतामा किन बढी छ?", en: "I was told fewer hours. Why does the contract say more?" },
+          ev(`${p.hours_per_day} h/day promised`, `${t.hours_per_day} h/day in contract`)),
+      );
+    }
+    if (p.contract_months != null && t.contract_months != null && t.contract_months !== p.contract_months) {
+      out.push(
+        mk("PROMISE_DURATION", "medium",
+          { ne: "सम्झौताको अवधि वाचा गरिएको भन्दा फरक छ", en: "Contract length differs from what you were told" },
+          WHY,
+          { ne: "सम्झौताको अवधि किन फरक छ?", en: "Why is the contract length different?" },
+          ev(`${p.contract_months} months promised`, `${t.contract_months} months in contract`)),
+      );
+    }
+    return out;
+  },
 ];
 
 const ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
-export function evaluate(t: Extraction, agency: AgencyCheck): { flags: Flag[]; verdict: Verdict } {
-  const flags = rules.flatMap((r) => r(t, agency)).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+export function evaluate(t: Extraction, agency: AgencyCheck, promise: Promise_ | null = null): { flags: Flag[]; verdict: Verdict } {
+  const flags = rules.flatMap((r) => r(t, agency, promise)).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   const verdict: Verdict = flags.some((f) => f.severity === "high")
     ? "do_not_sign"
     : flags.some((f) => f.severity === "medium")

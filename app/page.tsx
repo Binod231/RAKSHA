@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEMO_CASES } from "@/lib/demo";
 import { UI, useLang, useT } from "@/components/lang";
+import { digits } from "@/lib/format";
 
 const STEPS = [
   { icon: "📷", ne: "सम्झौताको फोटो वा PDF राख्नुहोस्", en: "Photograph or upload the contract" },
@@ -59,10 +60,13 @@ export default function Home() {
         {stats && stats.analyses > 0 && (
           <p className="mt-3 rounded bg-blue-50 px-3 py-2 font-semibold text-blue-950" data-testid="live-stats">
             {lang === "ne"
-              ? `रक्षाले अहिलेसम्म ${stats.analyses} सम्झौता जाँच्यो र ${stats.flags} रातो झण्डा भेट्यो।`
+              ? `रक्षाले अहिलेसम्म ${digits(stats.analyses, lang)} सम्झौता जाँच्यो र ${digits(stats.flags, lang)} रातो झण्डा भेट्यो।`
               : `So far Raksha has checked ${stats.analyses} contract${stats.analyses === 1 ? "" : "s"} and found ${stats.flags} red flag${stats.flags === 1 ? "" : "s"}.`}
           </p>
         )}
+        <p className="mt-2 text-sm">
+          <Link href="/impact" className="underline">{lang === "ne" ? "प्रभाव विवरण हेर्नुहोस्" : "See the impact numbers"}</Link>
+        </p>
       </section>
 
       <section>

@@ -42,6 +42,7 @@ export default function Analyze() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [told, setTold] = useState({ job: "", wage: "", currency: "", hours: "", months: "", fee: "" });
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -65,6 +66,14 @@ export default function Analyze() {
       if (file.size > MAX) throw { code: "TOO_LARGE" };
       const body = new FormData();
       body.set("file", file);
+      const promise = {
+        job: told.job || undefined,
+        wage: told.wage && told.currency ? { amount: told.wage, currency: told.currency } : undefined,
+        hours_per_day: told.hours || undefined,
+        contract_months: told.months || undefined,
+        fee_npr: told.fee === "" ? undefined : told.fee,
+      };
+      if (Object.values(promise).some((v) => v !== undefined)) body.set("promise", JSON.stringify(promise));
       const res = await fetch("/api/analyze", { method: "POST", body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw { code: json?.error?.code ?? "AI_FAILED" };
@@ -122,6 +131,37 @@ export default function Analyze() {
           onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
         />
       </label>
+
+      <details className="rounded-lg border bg-white p-4" data-testid="promise-form">
+        <summary className="cursor-pointer text-lg font-bold">
+          {t({ ne: "एजेन्टले के भनेको थियो? (ऐच्छिक)", en: "What did the agent tell you? (optional)" })}
+        </summary>
+        <p className="mt-2 text-sm text-slate-600">
+          {t({ ne: "जे भनिएको थियो लेख्नुहोस्। हामी सम्झौतासँग दाँजेर फरक देखाउँछौं।", en: "Type what you were promised. We compare it with the contract and show any difference." })}
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {([
+            ["job", { ne: "काम", en: "Job" }, "text"],
+            ["fee", { ne: "तिर्नुपर्ने शुल्क (रु)", en: "Fee you were told (NPR, 0 if free)" }, "number"],
+            ["wage", { ne: "मासिक तलब", en: "Monthly wage" }, "number"],
+            ["currency", { ne: "मुद्रा (जस्तै MYR, QAR)", en: "Currency (e.g. MYR, QAR)" }, "text"],
+            ["hours", { ne: "दैनिक घण्टा", en: "Hours per day" }, "number"],
+            ["months", { ne: "सम्झौताको महिना", en: "Contract months" }, "number"],
+          ] as const).map(([k, label, type]) => (
+            <label key={k} className="block text-sm">
+              <span className="font-medium">{t(label)}</span>
+              <input
+                type={type}
+                min={type === "number" ? 0 : undefined}
+                maxLength={type === "text" ? 40 : undefined}
+                value={told[k]}
+                onChange={(e) => setTold({ ...told, [k]: e.target.value })}
+                className="mt-1 w-full rounded border border-slate-400 px-2 py-1 text-base"
+              />
+            </label>
+          ))}
+        </div>
+      </details>
 
       {error && <p role="alert" className="rounded bg-red-50 px-3 py-2 text-red-800">{error}</p>}
 

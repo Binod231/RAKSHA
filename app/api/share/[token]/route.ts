@@ -10,7 +10,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/share/[token]">
 
   const { data } = await adminClient()
     .from("analyses")
-    .select("title, verdict, extracted_terms, red_flags, questions, complaint_draft, agency_check, analysis_seconds, created_at")
+    .select("title, verdict, extracted_terms, red_flags, questions, complaint_draft, agency_check, promise, analysis_seconds, created_at")
     .eq("share_token", token)
     .maybeSingle();
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { backend } from "@/lib/backend";
 import { UI, useLang, useT } from "@/components/lang";
+import { digits } from "@/lib/format";
 
 type Item = { id: string; title: string; verdict: "safe" | "risky" | "do_not_sign"; flag_count: number; created_at: string };
 const BADGE = { safe: "bg-emerald-600", risky: "bg-amber-500 text-black", do_not_sign: "bg-red-700" } as const;
@@ -42,7 +43,7 @@ export default function History() {
       {items.length > 0 && (
         <p className="rounded bg-blue-50 px-3 py-2 font-semibold text-blue-950" data-testid="history-impact">
           {lang === "ne"
-            ? `तपाईंले ${items.length} सम्झौता जाँच्नुभयो र ${flags} रातो झण्डा भेटियो।`
+            ? `तपाईंले ${digits(items.length, lang)} सम्झौता जाँच्नुभयो र ${digits(flags, lang)} रातो झण्डा भेटियो।`
             : `You checked ${items.length} contract${items.length === 1 ? "" : "s"} and found ${flags} red flag${flags === 1 ? "" : "s"}.`}
         </p>
       )}

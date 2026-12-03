@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { extractTerms, sniff } from "@/lib/bedrock";
 import { buildResult } from "@/lib/pipeline";
-import { adminClient, currentUser, publicClient } from "@/lib/server";
-import { SAMPLE_AGENCIES, type AgencyRow } from "@/lib/agency";
+import { adminClient, agencyCandidates, currentUser } from "@/lib/server";
+import { parsePromise } from "@/lib/promise";
 
 const MAX_BYTES = 5 * 1024 * 1024; // Amplify request bodies are capped at 6 MB
-const DAILY_LIMIT = 10; // per user: every call is billed to the account
+const DAILY_LIMIT = Number(process.env.ANALYSES_PER_DAY) || 10; // per user: every call is billed to the account
 const TIMEOUT_MS = 50_000; // Amplify functions stop at 60 s
 
 const fail = (code: string, message: string, status: number) =>
@@ -27,10 +27,12 @@ export async function POST(req: Request) {
   }
 
   let file: File | null = null;
+  let promise: ReturnType<typeof parsePromise> = null;
   try {
     const form = await req.formData();
     const f = form.get("file");
     file = f instanceof File ? f : null;
+    promise = parsePromise(form.get("promise"));
   } catch {
     return fail("BAD_REQUEST", "Could not read the upload.", 400);
   }
@@ -54,10 +56,10 @@ export async function POST(req: Request) {
     return fail("NOT_A_CONTRACT", "This does not look like a job contract or offer letter.", 422);
   }
 
-  const { data: rows } = await publicClient().from("agencies").select("name, licence_no, status");
-  const agencies = (rows as AgencyRow[] | null)?.length ? (rows as AgencyRow[]) : SAMPLE_AGENCIES;
+  const agencies = await agencyCandidates(terms.agency_name, terms.agency_licence_no);
+  const snapshot = agencies[0]?.snapshot_date ?? "2026-12-03";
   const seconds = Math.round((Date.now() - started) / 100) / 10;
-  const result = buildResult(terms, agencies, seconds);
+  const result = buildResult(terms, agencies, seconds, { sample: false, snapshot, promise });
 
   const { data: saved, error } = await admin
     .from("analyses")
@@ -72,6 +74,7 @@ export async function POST(req: Request) {
       questions: result.questions,
       complaint_draft: result.complaint,
       agency_check: result.agency,
+      promise,
       flag_count: result.flags.filter((f) => f.severity !== "low").length,
       analysis_seconds: seconds,
     })

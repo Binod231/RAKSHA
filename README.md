@@ -4,7 +4,7 @@
 
 Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock** · Hackathon entry
 
-**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only, and the agency list is invented sample data.
+**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only; the three demo contracts name invented agencies, labelled as sample.
 
 ## The problem
 
@@ -17,8 +17,12 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 3. The terms are explained in Nepali with an English fallback (one-tap toggle).
 4. A **rules engine written in TypeScript** decides the red flags. The model never decides what is illegal; it only extracts. Every flag cites a source.
 5. Verdict: **Safe / Risky / Do not sign**, questions to ask before signing, and a drafted complaint letter addressed to DoFE with the offices to contact.
-6. The agency is checked against a **sample** list (labelled as sample data everywhere).
+6. The agency is checked against a copy of **DoFE's public register of 1,782 recruitment agencies**, matched by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, expired). The register is stored in Amplify's Postgres.
 7. Signed-in users keep a history and can create a read-only **share link** for family.
+
+8. **"What did the agent tell you?"** The worker can type the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table (the problem in the brief: paperwork that differs from the promise).
+9. **The money.** A card shows what the worker is asked to pay in NPR, how much of it the free-visa free-ticket policy does not allow, and the take-home pay after salary deductions. Arithmetic on written terms only.
+10. Nepali digits in Nepali mode, an `/impact` page with aggregate counts only, and a printable complaint letter that uses DoFE's own contact details (toll free 1140, 01-4792671, info@dofe.gov.np, ujuri.dofe.gov.np).
 
 Impact line on every result: "N red flags found · checked in S seconds". Home page shows live totals.
 
@@ -44,6 +48,8 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Row level security | Owners read and delete only their rows; `analyses` has no insert grant for browsers; users may update only `share_token`; `agencies` is public read-only |
 | Auth (email + password) | Sign-in required to analyse (protects Bedrock spend) and to save history |
 | Bedrock integration | `aws amplifygen3 integration connect bedrock`, pinned to one inference profile, least-privilege IAM |
+| Access and firewall logs | `logs-config edit` turns on access (20%) and firewall (100%) logging to CloudWatch for both environments |
+| Managed firewall + headers | Amplify's default WAF, plus HSTS, CSP (allowing only the Amplify backend), X-Frame-Options and nosniff in `next.config.ts` |
 | Environments | `preview` for judging and testing, `production` for release |
 | Local stack | `aws amplifygen3 local run` for development |
 
@@ -65,9 +71,11 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Contract must be made clear to the worker, translated into Nepali and certified by DoFE (s. 25) | Act |
 | Only licensed institutions may recruit (s. 10, 11) | Act |
 | Complaints to DoFE (s. 35, 36), one-year limit (s. 60), Tribunal (s. 64) | Act |
+| Agency status (Active, Blocked, Suspended, Inactive, expired) | [DoFE register of recruitment agencies](https://foreignjob.dofe.gov.np/Home/RecruitmentAgency), copied 3 Dec 2026 |
+| Complaint offices and numbers | [DoFE contact page](https://dofe.gov.np/contact-us/) and [online complaint system](https://ujuri.dofe.gov.np) |
 | Retention of passport, penalties for leaving, excessive overtime | [ILO indicators of forced labour](https://www.ilo.org/sites/default/files/2025-11/ILO%20Indicators%20of%20Forced%20Labour%202025.pdf) |
 
-Section numbers were read from the Act's text. Fee limits and phone numbers can change: users are told to confirm with DoFE. The 1141 call-centre number comes from a 2019 news report and is labelled that way. `dofe.gov.np` was not reachable during development, so **no real licence data is included**.
+Section numbers were read from the Act's text. Fee limits and phone numbers can change: users are told to confirm with DoFE. The agency register is a one-time snapshot of the public lookup at foreignjob.dofe.gov.np, keeping only business facts (name, permission number, district, address, status). It is regenerated with `node scripts/import-agencies.mjs`.
 
 ## Run it
 
@@ -93,12 +101,29 @@ Tests: `node scripts/check-rls.mjs` signs up two throwaway users and verifies ro
 
 Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/) (third-party trackers agree; confirm on the AWS page). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens (document, prompt, schema) and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case spend per account to about $0.10 a day. Amplify Gen 3 hosting and backend run on the free Basic plan. Check the Bedrock line in AWS Cost Explorer after the demo to replace this estimate with the real figure.
 
+## Evaluation
+
+`scripts/eval/run.mjs` generates 12 synthetic documents (English, Malay, Arabic and Nepali contracts, a photographed contract, a recipe) and sends them through the real pipeline (Bedrock Nova Pro, rules engine, register lookup). Active and blocked agencies are read from the register at run time. Result on 3 Dec 2026: **11 of 12 as expected**.
+
+| Case | Expected | Result |
+|---|---|---|
+| English good / bad / risky / blocked agency | safe / do not sign / risky / do not sign | all as expected |
+| English with typed promise (wage, fee) | do not sign with PROMISE_WAGE, PROMISE_FEE | as expected |
+| Photographed bad contract (PNG) | do not sign, passport flagged | as expected |
+| Malay bad | do not sign, passport flagged | as expected |
+| Malay good | safe | **Risky**: the model read the housing clause as unclear. Errs on the safe side. |
+| Arabic and Nepali (3 cases) | warn, never "safe" | warned, never "safe" (one failed closed with an error) |
+| A recipe | rejected as not a contract | as expected |
+
+Run it yourself: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
+
 ## Limits
 
-- Extraction by a language model can be wrong. Every result shows the quoted text it relied on, and the app tells users to verify.
-- Nova Pro's Nepali is good but not perfect; a fixed glossary keeps key terms consistent.
+- Nova Pro reads English and Malay reliably. We tested Arabic and Devanagari (Nepali) documents and the model invented text for them, so the app detects those languages, warns the user, and never returns "safe". Claude models read more languages but are sold through AWS Marketplace and may not be covered by promotional credits.
+- Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
-- Sample agency data only.
+- The agency register is a snapshot. Status changes: users are told to check dofe.gov.np before paying. Name matching can miss: the licence number is more reliable.
+- The promise check only compares what the user types.
 
 ## Team
 

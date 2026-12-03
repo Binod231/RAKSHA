@@ -21,7 +21,7 @@ export default function Detail({ params }: PageProps<"/history/[id]">) {
   useEffect(() => {
     backend()
       .from("analyses")
-      .select("id, title, verdict, extracted_terms, red_flags, questions, complaint_draft, agency_check, analysis_seconds, created_at, share_token")
+      .select("id, title, verdict, extracted_terms, red_flags, questions, complaint_draft, agency_check, promise, analysis_seconds, created_at, share_token")
       .eq("id", id)
       .maybeSingle()
       .then(({ data }) => {

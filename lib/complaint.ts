@@ -1,25 +1,24 @@
 import type { AgencyCheck, Complaint, Extraction, Flag, Office } from "./types";
 
 /**
- * Offices a worker can contact. Contact details are limited to what we verified:
- * the DoFE website and the 1141 call-centre number reported by Online Khabar (2019).
- * Always tell users to confirm numbers and addresses on dofe.gov.np.
+ * Offices a worker can contact. Contact details are copied from DoFE's own contact page
+ * (https://dofe.gov.np/contact-us/, read 2026-12-03). Always tell users to confirm them on dofe.gov.np.
  */
 export const OFFICES: Office[] = [
   {
-    name: { ne: "वैदेशिक रोजगार विभाग", en: "Department of Foreign Employment (DoFE)" },
-    contact: "dofe.gov.np",
+    name: { ne: "वैदेशिक रोजगार विभाग, ताहाचल, काठमाडौँ", en: "Department of Foreign Employment (DoFE), Tahachal, Kathmandu" },
+    contact: "toll free 1140 · 01-4792671 · info@dofe.gov.np",
     note: {
-      ne: "उजुरी लिने र छानबिन गर्ने मुख्य निकाय (वैदेशिक रोजगार ऐन २०६४, दफा ३५–३६)।",
-      en: "Main body that receives complaints and investigates (Foreign Employment Act 2007, sections 35 and 36).",
+      ne: "उजुरी लिने र छानबिन गर्ने मुख्य निकाय (वैदेशिक रोजगार ऐन २०६४, दफा ३५–३६)। कार्यालय समय: सोमबार–शुक्रबार।",
+      en: "Main body that receives complaints and investigates (Foreign Employment Act 2007, sections 35 and 36). Office days: Monday to Friday.",
     },
   },
   {
-    name: { ne: "सरकारी कल सेन्टर", en: "Government call centre" },
-    contact: "1141 (inside Nepal)",
+    name: { ne: "विभागको अनलाइन उजुरी प्रणाली", en: "DoFE online complaint system" },
+    contact: "ujuri.dofe.gov.np",
     note: {
-      ne: "नेपालभित्रबाट ११४१ डायल गर्नुहोस्। नम्बर परिवर्तन भएको हुन सक्छ, विभागको वेबसाइटमा जाँच्नुहोस्।",
-      en: "Reported by Online Khabar in 2019. Numbers can change, so confirm on the DoFE website.",
+      ne: "ठगी, इजाजतप्राप्त संस्था वा रोजगारदाताबाट सम्झौता उल्लङ्घनको उजुरी अनलाइन दर्ता गर्न सकिन्छ। खाता खोल्नुपर्छ।",
+      en: "Register complaints about fraud and contract violations online. An account is required.",
     },
   },
   {
@@ -47,8 +46,8 @@ export function buildComplaint(t: Extraction, flags: Flag[], agency: AgencyCheck
   const listEn = issues.map((f, i) => `${i + 1}. ${f.title.en}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");
   const listNe = issues.map((f, i) => `${i + 1}. ${f.title.ne}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");
   const sampleNote =
-    agency.result !== "not_given"
-      ? "\n(Note: the agency status was checked against a sample list only; DoFE should verify the real licence.)"
+    agency.sample_data
+      ? "\n(Note: this analysis used a synthetic demo contract and invented agency data.)"
       : "";
 
   return {
