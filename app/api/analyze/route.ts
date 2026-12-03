@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { extractTerms, sniff } from "@/lib/bedrock";
 import { buildResult } from "@/lib/pipeline";
-import { adminClient, agencyCandidates, currentUser } from "@/lib/server";
+import { agencyCandidates } from "@/lib/agencylookup";
+import { adminClient, currentUser } from "@/lib/server";
 import { parsePromise } from "@/lib/promise";
 
 const MAX_BYTES = 5 * 1024 * 1024; // Amplify request bodies are capped at 6 MB
@@ -56,10 +57,11 @@ export async function POST(req: Request) {
     return fail("NOT_A_CONTRACT", "This does not look like a job contract or offer letter.", 422);
   }
 
-  const agencies = await agencyCandidates(terms.agency_name, terms.agency_licence_no);
-  const snapshot = agencies[0]?.snapshot_date ?? "2026-12-03";
+  const found = await agencyCandidates(terms.agency_name, terms.agency_licence_no);
+  const agencies = found.rows;
+  const snapshot = agencies[0]?.snapshot_date ?? new Date().toISOString().slice(0, 10);
   const seconds = Math.round((Date.now() - started) / 100) / 10;
-  const result = buildResult(terms, agencies, seconds, { snapshot, promise });
+  const result = buildResult(terms, agencies, seconds, { snapshot, live: found.live, promise });
 
   const { data: saved, error } = await admin
     .from("analyses")

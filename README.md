@@ -27,7 +27,8 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 10. Nepali digits in Nepali mode, an `/impact` page with aggregate counts only, and a printable complaint letter that uses DoFE's own contact details (toll free 1140, 01-4792671, info@dofe.gov.np, ujuri.dofe.gov.np).
 
 11. **"Is my permit a scam?" (`/verify`).** Seven yes/no questions find warning signs of fake permits and job scams, each tied to the Foreign Employment Act (for example: a "permit" that arrives before the medical, orientation and insurance steps, section 19; no receipt, sections 19 and 24; unlicensed recruiting, sections 10 and 43) or to DoFE's own FEIMS system. It never says a permit is genuine, because only DoFE can confirm that. It explains how to confirm: DoFE phone lines, your own FEIMS login, the agency search, and the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so in the app.
-12. **Provider search (`/agencies`).** Besides the 1,782 recruitment agencies, workers can check DoFE's approved **medical centres (223), orientation training centres (140) and insurers (20)**, all copied from DoFE's public lists.
+12. **Kept current with DoFE.** Every agency check asks DoFE's own site first (4 s timeout), so the status is read at that moment; if DoFE is slow or down the app falls back to its last copy and says so. Anything that changed is written back. A scheduled job (GitHub Actions, every 6 hours, calling the secret-protected `/api/sync`) refreshes the whole register, records every new agency and every status change in `agency_changes`, and the `/agencies` page shows that feed. Amplify Gen 3 has no built-in scheduler, so the schedule lives outside the backend, as the Amplify guidance recommends.
+13. **Provider search (`/agencies`).** Besides the 1,782 recruitment agencies, workers can check DoFE's approved **medical centres (223), orientation training centres (140) and insurers (20)**, all copied from DoFE's public lists.
 
 Impact line on every result: "N red flags found · checked in S seconds". Home page shows live totals.
 
@@ -129,7 +130,7 @@ Run it yourself: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` again
 - Nova Pro reads English and Malay reliably. We tested Arabic and Devanagari (Nepali) documents and the model invented text for them, so the app detects those languages, warns the user, and never returns "safe". Claude models read more languages but are sold through AWS Marketplace and may not be covered by promotional credits.
 - Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
-- The agency register is a snapshot. Status changes: users are told to check dofe.gov.np before paying. Name matching can miss: the licence number is more reliable.
+- Agency statuses are read live from DoFE at check time and refreshed every 6 hours. If DoFE is unreachable the app uses its last copy and says so. Users are still told to confirm on dofe.gov.np before paying. Name matching can miss: the licence number is more reliable.
 - The promise check only compares what the user types.
 
 ## Team

@@ -103,6 +103,8 @@ export type AgencyCheck = {
   by?: "licence_no" | "name";
   /** demo contracts have no real agency to look up; the page shows the live register search instead */
   skipped?: boolean;
+  /** true when the status was read from DoFE's site at the moment of the check */
+  live?: boolean;
   snapshot_date?: string;
 };
 

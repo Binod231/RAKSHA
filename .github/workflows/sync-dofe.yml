@@ -1,0 +1,27 @@
+name: Sync DoFE register
+
+# Refreshes Raksha's copy of the Department of Foreign Employment register every 6 hours.
+# Amplify Gen 3 has no built-in scheduler, so this job calls a protected endpoint on the app.
+# Needs the repository secret SYNC_SECRET (same value as the Amplify secret SYNC_SECRET).
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync agencies
+        run: |
+          curl -fsS --retry 2 --retry-delay 10 --max-time 90 -X POST \
+            -H "x-sync-secret: ${{ secrets.SYNC_SECRET }}" \
+            "https://raksha.amplify.app/api/sync?part=agencies"
+      - name: Sync medical, orientation and insurance providers
+        run: |
+          curl -fsS --retry 2 --retry-delay 10 --max-time 90 -X POST \
+            -H "x-sync-secret: ${{ secrets.SYNC_SECRET }}" \
+            "https://raksha.amplify.app/api/sync?part=providers"

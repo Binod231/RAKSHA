@@ -8,7 +8,7 @@ export function buildResult(
   terms: Extraction,
   agencies: AgencyRow[],
   seconds: number,
-  opts: { snapshot?: string; promise?: Promise_ | null; demo?: boolean },
+  opts: { snapshot?: string; live?: boolean; promise?: Promise_ | null; demo?: boolean },
 ): AnalysisResult {
   const agency: AgencyCheck = opts.demo
     ? { queried: null, result: "not_given", skipped: true }

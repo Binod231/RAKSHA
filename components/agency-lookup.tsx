@@ -20,6 +20,7 @@ export function AgencyLookup() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState(false);
 
   async function search(e: FormEvent) {
     e.preventDefault();
@@ -27,7 +28,9 @@ export function AgencyLookup() {
     setBusy(true);
     try {
       const r = await fetch(`/api/agency?q=${encodeURIComponent(q.trim())}`);
-      setRows(r.ok ? (await r.json()).results : []);
+      const j = r.ok ? await r.json() : { results: [], live: false };
+      setRows(j.results);
+      setLive(!!j.live);
     } catch {
       setRows([]);
     } finally {
@@ -73,10 +76,17 @@ export function AgencyLookup() {
           ))}
         </ul>
       )}
-      <p className="text-xs text-slate-600">
-        {en
-          ? `Source: DoFE public register (copy of ${rows?.[0]?.snapshot_date ?? "3 Dec 2026"}). Statuses change: confirm on `
-          : `स्रोत: विभागको सार्वजनिक दर्ता सूची (${digits(rows?.[0]?.snapshot_date ?? "2026-12-03", lang)} को प्रति)। स्थिति परिवर्तन हुन्छ: यहाँ यकिन गर्नुहोस् `}
+      <p className="text-xs text-slate-600" data-testid="lookup-source">
+        {rows && live
+          ? en
+            ? "Checked live on DoFE's register just now. "
+            : "अहिले नै विभागको दर्ता सूचीमा प्रत्यक्ष जाँचिएको। "
+          : rows
+            ? en
+              ? `DoFE could not be reached, so this is our last copy (${rows[0]?.snapshot_date ?? ""}). `
+              : `विभाग सम्पर्कमा आएन, त्यसैले यो हाम्रो पछिल्लो प्रति हो (${digits(rows[0]?.snapshot_date ?? "", lang)})। `
+            : ""}
+        {en ? "Statuses change: confirm on " : "स्थिति परिवर्तन हुन्छ: यहाँ यकिन गर्नुहोस् "}
         <a className="underline" href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency" target="_blank" rel="noreferrer">foreignjob.dofe.gov.np</a>
       </p>
     </div>

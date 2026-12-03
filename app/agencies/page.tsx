@@ -5,15 +5,18 @@ import { ProviderLookup } from "@/components/provider-lookup";
 import { digits } from "@/lib/format";
 import { useLang } from "@/components/lang";
 
-type Stats = { total: number; counts: Record<string, number>; snapshot: string | null };
+type Stats = { total: number; counts: Record<string, number>; lastSync: string | null };
+type Change = { kind: string; name: string; old_status: string | null; new_status: string; changed_at: string };
 
 export default function Agencies() {
   const { lang } = useLang();
   const en = lang === "en";
   const [s, setS] = useState<Stats | null>(null);
+  const [changes, setChanges] = useState<Change[]>([]);
   const [tab, setTab] = useState<"agency" | "medical" | "orientation" | "insurance">("agency");
   useEffect(() => {
     fetch("/api/agency?stats=1").then((r) => (r.ok ? r.json() : null)).then(setS).catch(() => {});
+    fetch("/api/agency?changes=1").then((r) => (r.ok ? r.json() : null)).then((j) => setChanges(j?.changes ?? [])).catch(() => {});
   }, []);
   return (
     <div className="space-y-5">
@@ -51,6 +54,31 @@ export default function Agencies() {
         ))}
       </div>
       {tab === "agency" ? <AgencyLookup /> : <ProviderLookup key={tab} kind={tab} />}
+      {s?.lastSync && (
+        <p className="text-xs text-slate-600" data-testid="last-sync">
+          {en ? "Register last refreshed from DoFE: " : "विभागबाट दर्ता सूची पछिल्लो पटक अद्यावधिक: "}
+          {new Date(s.lastSync).toLocaleString(en ? "en-GB" : "ne-NP")}
+          {en ? ". Every search also checks DoFE live." : "। हरेक खोजले विभागमा प्रत्यक्ष पनि जाँच्छ।"}
+        </p>
+      )}
+      {changes.length > 0 && (
+        <section data-testid="recent-changes">
+          <h2 className="mb-2 text-lg font-bold">{en ? "Recent changes at DoFE" : "विभागमा हालका परिवर्तन"}</h2>
+          <ul className="space-y-1 text-sm">
+            {changes.map((c, i) => (
+              <li key={i} className="rounded border bg-white px-3 py-1">
+                <b>{c.name}</b>{" "}
+                {c.old_status ? (
+                  <>{c.old_status.toUpperCase()} → <b>{c.new_status.toUpperCase()}</b></>
+                ) : (
+                  <>{en ? "added as" : "थपियो:"} <b>{c.new_status.toUpperCase()}</b></>
+                )}
+                <span className="text-slate-500"> · {c.kind} · {new Date(c.changed_at).toLocaleDateString(en ? "en-GB" : "ne-NP")}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="text-sm text-slate-600">
         {en
           ? "The medical test, orientation training and insurance must be done at places DoFE lists. A permit that arrives before these are done is a warning sign."

@@ -167,8 +167,8 @@ export function ResultView({
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   {lang === "ne"
-                    ? `स्रोत: वैदेशिक रोजगार विभागको दर्ता सूची (${digits(data.agency.snapshot_date ?? "", lang)} को प्रति)। ${data.agency.by === "licence_no" ? "इजाजत नम्बरले मिलाइएको।" : "नामले मिलाइएको: यकिन गर्न नम्बर जाँच्नुहोस्।"} कुनै रकम तिर्नुअघि dofe.gov.np मा फेरि जाँच्नुहोस्।`
-                    : `Source: DoFE register (copy of ${data.agency.snapshot_date}). ${data.agency.by === "licence_no" ? "Matched by licence number." : "Matched by name: check the number to be sure."} Check dofe.gov.np again before paying anything.`}
+                    ? `स्रोत: वैदेशिक रोजगार विभागको दर्ता सूची (${data.agency.live ? `जाँच गर्दाको बेला प्रत्यक्ष, ${digits(data.agency.snapshot_date ?? "", lang)}` : `${digits(data.agency.snapshot_date ?? "", lang)} को प्रति`})। ${data.agency.by === "licence_no" ? "इजाजत नम्बरले मिलाइएको।" : "नामले मिलाइएको: यकिन गर्न नम्बर जाँच्नुहोस्।"} कुनै रकम तिर्नुअघि dofe.gov.np मा फेरि जाँच्नुहोस्।`
+                    : `Source: DoFE register (${data.agency.live ? `checked live on ${data.agency.snapshot_date}` : `copy of ${data.agency.snapshot_date}`}). ${data.agency.by === "licence_no" ? "Matched by licence number." : "Matched by name: check the number to be sure."} Check dofe.gov.np again before paying anything.`}
                 </p>
               </>
             )}

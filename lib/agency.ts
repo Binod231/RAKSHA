@@ -24,9 +24,9 @@ export function checkAgency(
   name: string | null | undefined,
   licenceNo: string | null | undefined,
   list: AgencyRow[],
-  opts: { snapshot?: string },
+  opts: { snapshot?: string; live?: boolean },
 ): AgencyCheck {
-  const base = { queried: name?.trim() || null, queried_licence_no: licenceNo?.trim() || null, snapshot_date: opts.snapshot };
+  const base = { queried: name?.trim() || null, queried_licence_no: licenceNo?.trim() || null, snapshot_date: opts.snapshot, live: opts.live };
   if (!base.queried && !base.queried_licence_no) return { ...base, result: "not_given" };
 
   const found = (row: AgencyRow, by: "licence_no" | "name"): AgencyCheck => ({
