@@ -1,36 +1,42 @@
 # Raksha (रक्षा): a contract guardian for Nepali migrant workers
 
-> Photograph a foreign-employment contract. Raksha explains it in plain Nepali, flags red flags against Nepal's foreign-employment rules (each with a source), and drafts a complaint letter.
+> Photograph a foreign-employment contract. Raksha explains it in plain Nepali, flags red flags against Nepal's foreign-employment rules (each with a source), checks the recruiting agency against the Department of Foreign Employment's own register, and drafts a complaint letter.
 
 **Live app: https://raksha.amplify.app** (production) · preview: https://preview-v4l6--raksha.amplify.app
 
 Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock** · Hackathon entry
 
-**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only; the sample contracts name no agency, because a real agency's name is never put in a made-up contract. The agency check uses real DoFE data only.
+**Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It cannot say a contract or a labour permit is genuine: only the Department of Foreign Employment (DoFE) can confirm that. The demo uses synthetic contracts only, and they name no agency, because a real agency's name is never put in a made-up contract.
 
 ## The problem
 
-Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a language they cannot read. Amnesty International's 2017 survey found that [almost two-thirds of Nepali workers surveyed in Nepal and Malaysia paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/). Since July 2015 Nepal's free-visa free-ticket policy has required employers in seven countries to pay for the visa and air ticket, and caps the agency service charge at NPR 10,000. Many workers do not know this when an agent asks for NPR 100,000.
+Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a language they cannot read. Amnesty International's 2017 survey found that [almost two-thirds of Nepali workers surveyed in Nepal and Malaysia paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/). Since July 2015 Nepal's free-visa free-ticket policy has required employers in seven countries to pay for the visa and air ticket, and caps the agency service charge at NPR 10,000. Many workers do not know this when an agent asks for NPR 100,000. Fake permits and unlicensed agents add to the risk.
 
 ## What it does
 
+**Check a contract**
+
 1. The worker photographs or uploads a contract (PDF, PNG, JPEG, WebP, up to 5 MB).
-2. **Amazon Bedrock** (Nova Pro, via the Converse API with forced tool use) extracts facts: wage, hours, housing, deductions, fees, duration, termination, passport handling, destination, agency.
-3. The terms are explained in Nepali with an English fallback (one-tap toggle).
+2. **Amazon Bedrock** (Nova Pro, Converse API with forced tool use) extracts facts: wage, hours, housing, deductions, fees, duration, termination, passport handling, destination, agency.
+3. The terms are explained in Nepali with an English fallback (one-tap toggle, Nepali digits in Nepali mode).
 4. A **rules engine written in TypeScript** decides the red flags. The model never decides what is illegal; it only extracts. Every flag cites a source.
-5. Verdict: **Safe / Risky / Do not sign**, questions to ask before signing, and a drafted complaint letter addressed to DoFE with the offices to contact.
-6. The agency is checked against a copy of **DoFE's public register of 1,782 recruitment agencies**, matched by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, expired). The register is stored in Amplify's Postgres, and anyone can search it at `/agencies`.
-7. Signed-in users keep a history and can create a read-only **share link** for family.
+5. Verdict: **Safe / Risky / Do not sign**, questions to ask before signing, and a drafted complaint letter addressed to DoFE with the offices to contact (DoFE's own phone numbers and its online complaint portal).
+6. **The money card** shows what the worker is asked to pay in NPR, how much of it the free-visa free-ticket policy does not allow, and the take-home pay after salary deductions. Arithmetic on written terms only.
+7. **"What did the agent tell you?"** (optional). The worker types the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table.
+8. The agency named in the contract is checked against **DoFE's public register of 1,782 recruitment agencies**, by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, renewal expired).
+9. Signed-in users keep a history and can create a read-only **share link** for family.
 
-8. **"What did the agent tell you?"** The worker can type the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table (the problem in the brief: paperwork that differs from the promise).
-9. **The money.** A card shows what the worker is asked to pay in NPR, how much of it the free-visa free-ticket policy does not allow, and the take-home pay after salary deductions. Arithmetic on written terms only.
-10. Nepali digits in Nepali mode, an `/impact` page with aggregate counts only, and a printable complaint letter that uses DoFE's own contact details (toll free 1140, 01-4792671, info@dofe.gov.np, ujuri.dofe.gov.np).
+**Other pages**
 
-11. **"Is my permit a scam?" (`/verify`).** Seven yes/no questions find warning signs of fake permits and job scams, each tied to the Foreign Employment Act (for example: a "permit" that arrives before the medical, orientation and insurance steps, section 19; no receipt, sections 19 and 24; unlicensed recruiting, sections 10 and 43) or to DoFE's own FEIMS system. It never says a permit is genuine, because only DoFE can confirm that. It explains how to confirm: DoFE phone lines, your own FEIMS login, the agency search, and the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so in the app.
-12. **Kept current with DoFE.** Every agency check asks DoFE's own site first (4 s timeout), so the status is read at that moment; if DoFE is slow or down the app falls back to its last copy and says so. Anything that changed is written back. A scheduled job (GitHub Actions, every 6 hours, calling the secret-protected `/api/sync`) refreshes the whole register, records every new agency and every status change in `agency_changes`, and the `/agencies` page shows that feed. Amplify Gen 3 has no built-in scheduler, so the schedule lives outside the backend, as the Amplify guidance recommends.
-13. **Provider search (`/agencies`).** Besides the 1,782 recruitment agencies, workers can check DoFE's approved **medical centres (223), orientation training centres (140) and insurers (20)**, all copied from DoFE's public lists.
+| Page | What it does |
+|---|---|
+| `/verify` | "Is my permit a scam?": seven yes/no questions find warning signs of fake permits and job scams, each tied to the Foreign Employment Act or to DoFE's FEIMS system. It never says a permit is genuine. It explains how to confirm with DoFE: phone lines, your own FEIMS login, the agency search, the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so. |
+| `/agencies` | Search DoFE's recruitment agencies (1,782), approved medical centres (223), orientation training centres (140) and insurers (20), plus the feed of recent status changes. |
+| `/demo/bad`, `/demo/risky`, `/demo/good` | Three synthetic contracts, no sign-in needed. The agency section is a live search of the real register. |
+| `/impact` | Aggregate counts only: contracts checked, red flags found, most common flags. No files, names or contract text. |
+| `/rules` | Every rule with its source. |
 
-Impact line on every result: "N red flags found · checked in S seconds". Home page shows live totals.
+**Kept current with DoFE.** Each agency check asks DoFE's own site first (4 s timeout), so the status is read at that moment. If DoFE is slow or down, the app falls back to its last copy and says so on screen. Anything that changed is written back. A scheduled GitHub Actions job (every 6 hours, `.github/workflows/sync-dofe.yml`) calls the secret-protected `/api/sync` endpoint, refreshes the whole register and the provider lists, and records every new record and every status change in `agency_changes`. Amplify Gen 3 has no built-in scheduler, so the schedule lives outside the backend, as the Amplify guidance recommends.
 
 ## Architecture and Amplify mapping
 
@@ -38,25 +44,29 @@ Impact line on every result: "N red flags found · checked in S seconds". Home p
 Browser (Next.js 16, React 19, Tailwind 4)
   │  sign-up / sign-in (email + password)          ──► Amplify Gen 3 Auth
   │  history, share token, delete (RLS-protected)  ──► Amplify Gen 3 Data API (managed Postgres)
-  └─ POST /api/analyze (file in memory only)
-        │ createServerAuth: is the user signed in?  ──► Amplify Auth session cookie
-        │ rate limit: 10 analyses / user / day      ──► `analyses` table
-        │ Bedrock Converse (document / image input) ──► Amplify Bedrock integration (pinned model)
-        │ rules engine + agency check + complaint   ──► deterministic TypeScript, cited sources
-        └ save result (service_role, server only)   ──► Amplify Data API
+  ├─ POST /api/analyze (file in memory only)
+  │     │ createServerAuth: is the user signed in?  ──► Amplify Auth session cookie
+  │     │ rate limit: 10 analyses / user / day      ──► `analyses` table
+  │     │ Bedrock Converse (document / image input) ──► Amplify Bedrock integration (pinned model)
+  │     │ agency status, live from DoFE             ──► foreignjob.dofe.gov.np, falls back to `agencies`
+  │     │ rules engine + complaint                  ──► deterministic TypeScript, cited sources
+  │     └ save result (service_role, server only)   ──► Amplify Data API
+  └─ /api/agency, /api/provider: search live, fall back to our copy
+GitHub Actions (every 6 h) ──► POST /api/sync (secret header) ──► upsert register, log changes
 Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production environments
 ```
 
 | Amplify Gen 3 feature | Use in Raksha |
 |---|---|
 | Hosting for Next.js (SSR + route handlers) | Whole app, `aws amplifygen3 deploy` |
-| Managed Postgres + migrations | `migrations/*_create_analyses.sql`, `*_create_agencies.sql` |
-| Row level security | Owners read and delete only their rows; `analyses` has no insert grant for browsers; users may update only `share_token`; `agencies` is public read-only |
+| Managed Postgres + migrations | Six migrations in `migrations/`: `analyses`, `agencies`, the DoFE register, `promise`, DoFE providers, change tracking |
+| Row level security | Owners read and delete only their rows; browsers cannot insert into `analyses` and may update only `share_token`; the DoFE reference tables are public read-only; only the server writes them |
 | Auth (email + password) | Sign-in required to analyse (protects Bedrock spend) and to save history |
 | Bedrock integration | `aws amplifygen3 integration connect bedrock`, pinned to one inference profile, least-privilege IAM |
-| Access and firewall logs | `logs-config edit` turns on access (20%) and firewall (100%) logging to CloudWatch for both environments |
+| Secrets | `SYNC_SECRET` set with `aws amplifygen3 var set --secret`; never in code |
+| Access and firewall logs | `logs-config edit`: access 20%, firewall 100%, to CloudWatch, both environments |
 | Managed firewall + headers | Amplify's default WAF, plus HSTS, CSP (allowing only the Amplify backend), X-Frame-Options and nosniff in `next.config.ts` |
-| Environments | `preview` for judging and testing, `production` for release |
+| Environments | `preview` for testing, `production` for release |
 | Local stack | `aws amplifygen3 local run` for development |
 
 ### Privacy and safety choices
@@ -65,7 +75,9 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 - Share links use a 128-bit random token; sharing can be turned off at any time. The share API never returns the owner id.
 - Rules, not the LLM, decide flags. The prompt tells the model to treat document text as data and ignore instructions inside it.
 - Server-only secrets and credentials; the browser gets only the publishable key.
-- Security headers set in `next.config.ts`. Uploads are checked by their real bytes (not the browser MIME type) and capped at 5 MB.
+- Uploads are checked by their real bytes (not the browser MIME type) and capped at 5 MB. Search inputs reduce to `[a-z0-9]` tokens before they reach a query.
+- The sync endpoint answers 403 without the right secret and refuses to run if the secret is missing or short. It also refuses to apply a truncated answer from DoFE.
+- The DoFE copies keep only business facts: name, permission number, district, address, status. No phone numbers, e-mails or proprietor data.
 
 ## The rules (all cited in the app at `/rules`)
 
@@ -75,15 +87,15 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Agency service charge at most NPR 10,000 | same |
 | Fees only as in the contract, with a receipt; charging above the limit is punishable (s. 24, 53) | [Foreign Employment Act 2064 (2007)](https://www.ilo.org/sites/default/files/wcmsp5/groups/public/@asia/@ro-bangkok/@sro-new_delhi/documents/genericdocument/wcms_300684.pdf) |
 | Contract must be made clear to the worker, translated into Nepali and certified by DoFE (s. 25) | Act |
-| Only licensed institutions may recruit (s. 10, 11) | Act |
+| Only licensed institutions may recruit (s. 10, 11); penalties for unlicensed recruiting (s. 43) | Act |
+| Labour permission sticker put on the passport by DoFE only after training, health and insurance certificates, both contracts and the payment receipt (s. 19); personal-basis route (s. 21) | Act |
 | Complaints to DoFE (s. 35, 36), one-year limit (s. 60), Tribunal (s. 64) | Act |
-| Agency status (Active, Blocked, Suspended, Inactive, expired) | [DoFE register of recruitment agencies](https://foreignjob.dofe.gov.np/Home/RecruitmentAgency), copied 3 Dec 2026 |
+| Agency status (Active, Blocked, Suspended, Inactive, renewal expired) | [DoFE register of recruitment agencies](https://foreignjob.dofe.gov.np/Home/RecruitmentAgency) |
+| Approved medical, orientation and insurance providers | [DoFE public lists](https://foreignjob.dofe.gov.np/Home/MedicalAgency) |
 | Complaint offices and numbers | [DoFE contact page](https://dofe.gov.np/contact-us/) (toll free 1140, 01-4792671), [FERMS page](https://ferms.dofe.gov.np) (hotline 1141, call centre 16600150005), [online complaint system](https://ujuri.dofe.gov.np) |
-| Labour permission sticker issued by DoFE only after medical, orientation, insurance, contracts and receipt (s. 19); personal-basis route (s. 21); penalties for unlicensed recruiting (s. 43) | Act |
-| Approved medical, orientation and insurance providers | [DoFE public lists](https://foreignjob.dofe.gov.np/Home/MedicalAgency), copied 3 Dec 2026 |
 | Retention of passport, penalties for leaving, excessive overtime | [ILO indicators of forced labour](https://www.ilo.org/sites/default/files/2025-11/ILO%20Indicators%20of%20Forced%20Labour%202025.pdf) |
 
-Section numbers were read from the Act's text. Fee limits and phone numbers can change: users are told to confirm with DoFE. The agency register is a one-time snapshot of the public lookup at foreignjob.dofe.gov.np, keeping only business facts (name, permission number, district, address, status). It is regenerated with `node scripts/import-agencies.mjs`.
+Section numbers were read from the Act's text. DoFE's own pages list different phone numbers in different places, so the app shows all of them with their sources and tells users to confirm on dofe.gov.np. Fee limits can change too.
 
 ## Run it
 
@@ -97,21 +109,31 @@ Deploy:
 
 ```bash
 aws amplifygen3 integration connect bedrock --name raksha_ai --app raksha --env preview --arn <inference-profile-arn>
+printf %s "$(openssl rand -hex 32)" | aws amplifygen3 var set SYNC_SECRET --secret -e preview -e production
 aws amplifygen3 deploy                  # preview
 aws amplifygen3 deploy -e production    # after review
 ```
 
-Bedrock model: `us.amazon.nova-pro-v1:0` (set by the integration as `BEDROCK_MODEL_ID`). Claude models gave better Nepali in testing but need Anthropic's one-time use-case form on the account.
+Use the same `SYNC_SECRET` value as a GitHub repository secret named `SYNC_SECRET` so the scheduled workflow can call `/api/sync`. Optional: `ANALYSES_PER_DAY` overrides the per-user daily limit (default 10).
 
-Tests: `node scripts/check-rls.mjs` signs up two throwaway users and verifies row level security (run on local or preview only). Sample PDFs are in `public/samples/` (HTML sources in `scripts/samples/`).
+Bedrock model: `us.amazon.nova-pro-v1:0` (set by the integration as `BEDROCK_MODEL_ID`). Claude models gave better Nepali in an early test but need Anthropic's one-time use-case form, and are sold through AWS Marketplace, which promotional credits may not cover.
+
+Scripts:
+
+| Script | Use |
+|---|---|
+| `scripts/check-rls.mjs` | Signs up two throwaway users and verifies row level security. Run on local or preview only. |
+| `scripts/eval/run.mjs` | Evaluation on 12 synthetic documents (below). |
+| `scripts/import-agencies.mjs`, `scripts/import-providers.mjs` | Regenerate a migration from DoFE's public lists. |
+| `scripts/samples/*.html` | Sources of the PDFs in `public/samples/`. |
 
 ## Cost
 
-Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/) (third-party trackers agree; confirm on the AWS page). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens (document, prompt, schema) and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case spend per account to about $0.10 a day. Amplify Gen 3 hosting and backend run on the free Basic plan. Check the Bedrock line in AWS Cost Explorer after the demo to replace this estimate with the real figure.
+Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case Bedrock spend to about $0.10 per user per day. Amplify Gen 3 hosting and backend run on the free Basic plan. Cost Explorer on 3 Dec 2026 showed the Bedrock usage line fully offset by credits. Replace this estimate with the real Bedrock figure after the demo.
 
 ## Evaluation
 
-`scripts/eval/run.mjs` generates 12 synthetic documents (English, Malay, Arabic and Nepali contracts, a photographed contract, a recipe) and sends them through the real pipeline (Bedrock Nova Pro, rules engine, register lookup). Active and blocked agencies are read from the register at run time. Result on 3 Dec 2026: **11 of 12 as expected**.
+`scripts/eval/run.mjs` generates 12 synthetic documents (English, Malay, Arabic and Nepali contracts, a photographed contract, a recipe) and sends them through the real pipeline (Bedrock Nova Pro, rules engine, register lookup). The active and blocked agencies are read from the register at run time. Result on 3 Dec 2026: **11 of 12 as expected**.
 
 | Case | Expected | Result |
 |---|---|---|
@@ -123,15 +145,18 @@ Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20
 | Arabic and Nepali (3 cases) | warn, never "safe" | warned, never "safe" (one failed closed with an error) |
 | A recipe | rejected as not a contract | as expected |
 
-Run it yourself: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
+This is a small test set built by us. It shows the pipeline works on its own test cases, not how accurate it is on real contracts. Run it: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
 
 ## Limits
 
-- Nova Pro reads English and Malay reliably. We tested Arabic and Devanagari (Nepali) documents and the model invented text for them, so the app detects those languages, warns the user, and never returns "safe". Claude models read more languages but are sold through AWS Marketplace and may not be covered by promotional credits.
+- Nova Pro reads English and Malay reliably. In tests it invented text for Arabic and Devanagari (Nepali) documents, so the app detects those languages, warns the user, and never returns "safe".
 - Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
-- Agency statuses are read live from DoFE at check time and refreshed every 6 hours. If DoFE is unreachable the app uses its last copy and says so. Users are still told to confirm on dofe.gov.np before paying. Name matching can miss: the licence number is more reliable.
-- The promise check only compares what the user types.
+- Agency status is read live from DoFE at check time and refreshed every 6 hours. DoFE has no notification feed, so this is not an instant push. If DoFE is unreachable the app uses its last copy and says so. If DoFE changes its website's internal lookup, the sync fails visibly in GitHub Actions and the app keeps its last copy.
+- GitHub pauses scheduled workflows in repositories with no activity for 60 days.
+- Name matching can miss; the licence number is more reliable.
+- The promise check compares only what the user types. The `/verify` questions are our reading of the Act and DoFE's pages and should be reviewed by a lawyer or a migrant-rights organisation before real-world use.
+- Please confirm with DoFE that reading its public register this way is acceptable before wide public use.
 
 ## Team
 
