@@ -1,0 +1,36 @@
+"use client";
+import { SOURCES, SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
+import { useLang } from "@/components/lang";
+
+export default function Rules() {
+  const { lang } = useLang();
+  const en = lang === "en";
+  return (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold">{en ? "Rules and sources" : "नियम र स्रोत"}</h1>
+      <p>
+        {en
+          ? "The AI only reads the document and extracts facts. Fixed rules written in code decide every red flag, and each one shows its source. Rules were checked on 3 December 2026. Fee limits and phone numbers can change: confirm them with the Department of Foreign Employment."
+          : "एआईले कागज पढेर तथ्य निकाल्छ मात्र। हरेक रातो झण्डा कोडमा लेखिएका निश्चित नियमले निर्धारण गर्छ, र स्रोत देखाइन्छ। नियमहरू २०२६ डिसेम्बर ३ मा जाँचिएका हुन्। शुल्क सीमा र फोन नम्बर परिवर्तन हुन सक्छ: वैदेशिक रोजगार विभागसँग यकिन गर्नुहोस्।"}
+      </p>
+      <ul className="list-disc space-y-2 pl-6">
+        <li>
+          {en
+            ? `Free-visa free-ticket policy (July 2015): for Malaysia, Qatar, Saudi Arabia, UAE, Kuwait, Bahrain and Oman the employer pays the visa and air ticket, and the agency's service charge is at most NPR ${SERVICE_CHARGE_CAP_NPR.toLocaleString("en-US")}.`
+            : `निःशुल्क भिसा, निःशुल्क टिकट नीति (जुलाई २०१५): मलेसिया, कतार, साउदी अरब, यूएई, कुवेत, बहराइन र ओमानका लागि भिसा र हवाई टिकट रोजगारदाताले तिर्छ, र एजेन्सीको सेवा शुल्क बढीमा रु ${SERVICE_CHARGE_CAP_NPR.toLocaleString("en-US")}।`}
+        </li>
+        <li>{en ? "Foreign Employment Act 2064 (2007): sections 10, 11 (licence), 24 (fees and receipts), 25 (contract in Nepali, certified by DoFE), 35 and 36 (complaints), 43 and 53 (offences), 60 (one-year limit), 64 (Tribunal)." : "वैदेशिक रोजगार ऐन २०६४: दफा १०, ११ (इजाजत), २४ (शुल्क र रसिद), २५ (नेपालीमा सम्झौता), ३५, ३६ (उजुरी), ४३, ५३ (सजाय), ६० (एक वर्षको हद), ६४ (न्यायाधिकरण)।"}</li>
+        <li>{en ? "ILO indicators of forced labour: keeping a worker's passport, penalties for leaving, excessive overtime." : "ILO का जबरजस्ती श्रमका संकेतक: पासपोर्ट राख्नु, काम छाड्दा जरिबाना, अत्यधिक ओभरटाइम।"}</li>
+        <li>{en ? "The agency list is SAMPLE data with invented names. It is not a list of real licensed agencies." : "एजेन्सी सूची नमूना डाटा हो, काल्पनिक नाम सहित। वास्तविक इजाजतप्राप्त एजेन्सीको सूची होइन।"}</li>
+      </ul>
+      <h2 className="text-xl font-bold">{en ? "Sources" : "स्रोतहरू"}</h2>
+      <ul className="list-disc space-y-1 pl-6">
+        {Object.values(SOURCES).map((s) => (
+          <li key={s.url}>
+            <a className="underline" href={s.url} target="_blank" rel="noreferrer">{s.label}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

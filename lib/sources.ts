@@ -1,0 +1,38 @@
+/**
+ * Every rule cites one of these. Checked on 2026-12-03 against the documents themselves
+ * (the Act text) or the named publisher. Figures can change: tell users to confirm with DoFE.
+ */
+export const SOURCES = {
+  act: {
+    label: "Foreign Employment Act, 2064 (2007), ILO NATLEX copy",
+    url: "https://www.ilo.org/sites/default/files/wcmsp5/groups/public/@asia/@ro-bangkok/@sro-new_delhi/documents/genericdocument/wcms_300684.pdf",
+  },
+  freeVisa: {
+    label: "ILO case study: free-visa free-ticket, NPR 10,000 service charge from 6 July 2015",
+    url: "https://www.ilo.org/media/284141/download",
+  },
+  freeVisaPost: {
+    label: "The Kathmandu Post: free-visa free-ticket policy, seven countries",
+    url: "https://kathmandupost.com/money/2023/05/11/task-force-studying-effectiveness-of-free-visa-free-ticket-policy",
+  },
+  forcedLabour: {
+    label: "ILO indicators of forced labour (retention of identity documents)",
+    url: "https://www.ilo.org/sites/default/files/2025-11/ILO%20Indicators%20of%20Forced%20Labour%202025.pdf",
+  },
+  hours: {
+    label: "ILO Hours of Work (Industry) Convention, 1919 (C001)",
+    url: "https://normlex.ilo.org/dyn/nrmlx_en/f?p=NORMLEXPUB:12100:0::NO::P12100_ILO_CODE:C001",
+  },
+  amnesty: {
+    label: "Amnesty International, Dec 2017: almost two-thirds of surveyed Nepali workers paid excessive or illegal fees",
+    url: "https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/",
+  },
+  callCentre: {
+    label: "Online Khabar: government call centre for migrant worker complaints (1141 inside Nepal)",
+    url: "https://english.onlinekhabar.com/govt-opens-call-centre-to-listen-to-complaints-of-migrant-workers-abroad.html",
+  },
+  dofe: { label: "Department of Foreign Employment", url: "https://dofe.gov.np" },
+} as const;
+
+/** The fee cap that the free-visa free-ticket policy sets for the service charge, in NPR. */
+export const SERVICE_CHARGE_CAP_NPR = 10_000;

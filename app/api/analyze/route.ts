@@ -1,0 +1,83 @@
+import { NextResponse } from "next/server";
+import { extractTerms, sniff } from "@/lib/bedrock";
+import { buildResult } from "@/lib/pipeline";
+import { adminClient, currentUser, publicClient } from "@/lib/server";
+import { SAMPLE_AGENCIES, type AgencyRow } from "@/lib/agency";
+
+const MAX_BYTES = 5 * 1024 * 1024; // Amplify request bodies are capped at 6 MB
+const DAILY_LIMIT = 10; // per user: every call is billed to the account
+const TIMEOUT_MS = 50_000; // Amplify functions stop at 60 s
+
+const fail = (code: string, message: string, status: number) =>
+  NextResponse.json({ error: { code, message } }, { status });
+
+export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return fail("SIGN_IN_REQUIRED", "Please sign in to analyse a contract.", 401);
+
+  const admin = adminClient();
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await admin
+    .from("analyses")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", user.id)
+    .gte("created_at", since);
+  if ((count ?? 0) >= DAILY_LIMIT) {
+    return fail("RATE_LIMIT", `Daily limit of ${DAILY_LIMIT} analyses reached. Try again tomorrow.`, 429);
+  }
+
+  let file: File | null = null;
+  try {
+    const form = await req.formData();
+    const f = form.get("file");
+    file = f instanceof File ? f : null;
+  } catch {
+    return fail("BAD_REQUEST", "Could not read the upload.", 400);
+  }
+  if (!file || file.size === 0) return fail("NO_FILE", "Choose a photo or PDF of the contract.", 400);
+  if (file.size > MAX_BYTES) return fail("TOO_LARGE", "The file is larger than 5 MB.", 413);
+
+  // The file lives only in this request's memory. It is never written to disk or to storage.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniff(bytes);
+  if (!type) return fail("BAD_TYPE", "Use a PDF, PNG, JPEG or WebP file.", 415);
+
+  const started = Date.now();
+  let terms;
+  try {
+    terms = await extractTerms(bytes, type, AbortSignal.timeout(TIMEOUT_MS));
+  } catch (e) {
+    console.error("extract failed", e instanceof Error ? e.message : e);
+    return fail("AI_FAILED", "We could not read this document. Try a clearer photo.", 502);
+  }
+  if (!terms.is_employment_document) {
+    return fail("NOT_A_CONTRACT", "This does not look like a job contract or offer letter.", 422);
+  }
+
+  const { data: rows } = await publicClient().from("agencies").select("name, licence_no, status");
+  const agencies = (rows as AgencyRow[] | null)?.length ? (rows as AgencyRow[]) : SAMPLE_AGENCIES;
+  const seconds = Math.round((Date.now() - started) / 100) / 10;
+  const result = buildResult(terms, agencies, seconds);
+
+  const { data: saved, error } = await admin
+    .from("analyses")
+    .insert({
+      owner_id: user.id,
+      title: [terms.job_title, terms.destination_country].filter(Boolean).join(" · ") || "Contract",
+      destination_country: terms.destination_country,
+      verdict: result.verdict,
+      summary: terms.summary,
+      extracted_terms: terms,
+      red_flags: result.flags,
+      questions: result.questions,
+      complaint_draft: result.complaint,
+      agency_check: result.agency,
+      flag_count: result.flags.filter((f) => f.severity !== "low").length,
+      analysis_seconds: seconds,
+    })
+    .select("id")
+    .single();
+  if (error) console.error("save failed", error.code);
+
+  return NextResponse.json({ id: saved?.id ?? null, result });
+}
