@@ -2,6 +2,8 @@
 
 > Photograph a foreign-employment contract. Raksha explains it in plain Nepali, flags red flags against Nepal's foreign-employment rules (each with a source), and drafts a complaint letter.
 
+**Live app: https://raksha.amplify.app** (production) · preview: https://preview-v4l6--raksha.amplify.app
+
 Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock** · Hackathon entry
 
 **Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It does not replace the Department of Foreign Employment (DoFE) or a lawyer. The demo uses synthetic contracts only; the three demo contracts name invented agencies, labelled as sample.
