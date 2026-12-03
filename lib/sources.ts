@@ -39,6 +39,22 @@ export const SOURCES = {
     label: "DoFE register of recruitment agencies (snapshot 3 Dec 2026)",
     url: "https://foreignjob.dofe.gov.np/Home/RecruitmentAgency",
   },
+  dofeFeims: {
+    label: "DoFE Foreign Employment Information Management System (FEIMS), worker login",
+    url: "https://feims.dofe.gov.np",
+  },
+  dofeFerms: {
+    label: "DoFE FERMS page (hotline 1141, call centre 16600150005)",
+    url: "https://ferms.dofe.gov.np",
+  },
+  feimsGuide: {
+    label: "Online Khabar: how a worker registers on FEIMS with their own passport number",
+    url: "https://english.onlinekhabar.com/thinking-of-leaving-nepal-for-foreign-job-heres-what-you-need-to-do-to-apply-for-permit.html",
+  },
+  dofeProviders: {
+    label: "DoFE lists of approved medical, orientation and insurance providers (snapshot 3 Dec 2026)",
+    url: "https://foreignjob.dofe.gov.np/Home/MedicalAgency",
+  },
   dofe: { label: "Department of Foreign Employment", url: "https://dofe.gov.np" },
 } as const;
 

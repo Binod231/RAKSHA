@@ -26,6 +26,9 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 9. **The money.** A card shows what the worker is asked to pay in NPR, how much of it the free-visa free-ticket policy does not allow, and the take-home pay after salary deductions. Arithmetic on written terms only.
 10. Nepali digits in Nepali mode, an `/impact` page with aggregate counts only, and a printable complaint letter that uses DoFE's own contact details (toll free 1140, 01-4792671, info@dofe.gov.np, ujuri.dofe.gov.np).
 
+11. **"Is my permit a scam?" (`/verify`).** Seven yes/no questions find warning signs of fake permits and job scams, each tied to the Foreign Employment Act (for example: a "permit" that arrives before the medical, orientation and insurance steps, section 19; no receipt, sections 19 and 24; unlicensed recruiting, sections 10 and 43) or to DoFE's own FEIMS system. It never says a permit is genuine, because only DoFE can confirm that. It explains how to confirm: DoFE phone lines, your own FEIMS login, the agency search, and the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so in the app.
+12. **Provider search (`/agencies`).** Besides the 1,782 recruitment agencies, workers can check DoFE's approved **medical centres (223), orientation training centres (140) and insurers (20)**, all copied from DoFE's public lists.
+
 Impact line on every result: "N red flags found · checked in S seconds". Home page shows live totals.
 
 ## Architecture and Amplify mapping
@@ -74,7 +77,9 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Only licensed institutions may recruit (s. 10, 11) | Act |
 | Complaints to DoFE (s. 35, 36), one-year limit (s. 60), Tribunal (s. 64) | Act |
 | Agency status (Active, Blocked, Suspended, Inactive, expired) | [DoFE register of recruitment agencies](https://foreignjob.dofe.gov.np/Home/RecruitmentAgency), copied 3 Dec 2026 |
-| Complaint offices and numbers | [DoFE contact page](https://dofe.gov.np/contact-us/) and [online complaint system](https://ujuri.dofe.gov.np) |
+| Complaint offices and numbers | [DoFE contact page](https://dofe.gov.np/contact-us/) (toll free 1140, 01-4792671), [FERMS page](https://ferms.dofe.gov.np) (hotline 1141, call centre 16600150005), [online complaint system](https://ujuri.dofe.gov.np) |
+| Labour permission sticker issued by DoFE only after medical, orientation, insurance, contracts and receipt (s. 19); personal-basis route (s. 21); penalties for unlicensed recruiting (s. 43) | Act |
+| Approved medical, orientation and insurance providers | [DoFE public lists](https://foreignjob.dofe.gov.np/Home/MedicalAgency), copied 3 Dec 2026 |
 | Retention of passport, penalties for leaving, excessive overtime | [ILO indicators of forced labour](https://www.ilo.org/sites/default/files/2025-11/ILO%20Indicators%20of%20Forced%20Labour%202025.pdf) |
 
 Section numbers were read from the Act's text. Fee limits and phone numbers can change: users are told to confirm with DoFE. The agency register is a one-time snapshot of the public lookup at foreignjob.dofe.gov.np, keeping only business facts (name, permission number, district, address, status). It is regenerated with `node scripts/import-agencies.mjs`.

@@ -40,6 +40,9 @@ export default function Home() {
           <a href="#samples" className="rounded-lg border-2 border-blue-900 px-6 py-3 text-lg font-bold text-blue-900">
             {t(UI.tryDemo)}
           </a>
+          <Link href="/verify" className="rounded-lg border-2 border-red-700 px-6 py-3 text-lg font-bold text-red-800">
+            {lang === "ne" ? "परमिट वा जागिर ठगी जाँच" : "Is my permit a scam?"}
+          </Link>
           <Link href="/agencies" className="rounded-lg border-2 border-blue-900 px-6 py-3 text-lg font-bold text-blue-900">
             {lang === "ne" ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
           </Link>

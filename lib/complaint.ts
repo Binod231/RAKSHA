@@ -2,12 +2,12 @@ import type { AgencyCheck, Complaint, Extraction, Flag, Office } from "./types";
 
 /**
  * Offices a worker can contact. Contact details are copied from DoFE's own contact page
- * (https://dofe.gov.np/contact-us/, read 2026-12-03). Always tell users to confirm them on dofe.gov.np.
+ * (https://dofe.gov.np/contact-us/) and its FERMS page (https://ferms.dofe.gov.np), both read 2026-12-03. Always tell users to confirm them on dofe.gov.np.
  */
 export const OFFICES: Office[] = [
   {
     name: { ne: "वैदेशिक रोजगार विभाग, ताहाचल, काठमाडौँ", en: "Department of Foreign Employment (DoFE), Tahachal, Kathmandu" },
-    contact: "toll free 1140 · 01-4792671 · info@dofe.gov.np",
+    contact: "toll free 1140 · 01-4792671 · info@dofe.gov.np · hotline 1141 · call centre 16600150005",
     note: {
       ne: "उजुरी लिने र छानबिन गर्ने मुख्य निकाय (वैदेशिक रोजगार ऐन २०६४, दफा ३५–३६)। कार्यालय समय: सोमबार–शुक्रबार।",
       en: "Main body that receives complaints and investigates (Foreign Employment Act 2007, sections 35 and 36). Office days: Monday to Friday.",
