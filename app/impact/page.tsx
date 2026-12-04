@@ -40,41 +40,63 @@ export default function Impact() {
     fetch("/api/stats").then((r) => (r.ok ? r.json() : null)).then(setS).catch(() => setS(null));
   }, []);
   const en = lang === "en";
-  if (s === undefined) return <p>…</p>;
-  if (!s) return <p>{en ? "Numbers are not available right now." : "तथ्यांक अहिले उपलब्ध छैन।"}</p>;
+  if (s === undefined) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+        {en ? "Loading..." : "लोड हुँदैछ..."}
+      </div>
+    );
+  }
+  if (!s) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-700 shadow-xs">
+        {en ? "Numbers are not available right now." : "तथ्यांक अहिले उपलब्ध छैन।"}
+      </div>
+    );
+  }
   const max = Math.max(1, ...s.top.map((x) => x.n));
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{en ? "Impact so far" : "अहिलेसम्मको प्रभाव"}</h1>
-      <p className="text-sm text-slate-600">
-        {en
-          ? "Totals across every contract checked on this site. Only counts are shown: no files, names or contract text. Includes our own tests."
-          : "यो साइटमा जाँचिएका सबै सम्झौताको जोड। गन्ती मात्र देखाइन्छ: फाइल, नाम वा सम्झौताको पाठ होइन। हाम्रै परीक्षण पनि समावेश छन्।"}
-      </p>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="impact-stats">
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+          {en ? "Impact so far" : "अहिलेसम्मको प्रभाव"}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          {en
+            ? "Totals across every contract checked on this site. Only counts are shown: no files, names or contract text. Includes our own tests."
+            : "यो साइटमा जाँचिएका सबै सम्झौताको जोड। गन्ती मात्र देखाइन्छ: फाइल, नाम वा सम्झौताको पाठ होइन। हाम्रै परीक्षण पनि समावेश छन्।"}
+        </p>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-3.5 sm:grid-cols-4" data-testid="impact-stats">
         {[
           [en ? "Contracts checked" : "जाँचिएका सम्झौता", digits(s.analyses, lang)],
           [en ? "Red flags found" : "रातो झण्डा", digits(s.flags, lang)],
           [en ? "“Do not sign”" : "“हस्ताक्षर नगर्नुहोस्”", digits(s.verdicts.do_not_sign ?? 0, lang)],
           [en ? "Avg. seconds" : "औसत सेकेन्ड", s.avgSeconds != null ? digits(s.avgSeconds, lang) : "-"],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-white p-3 text-center shadow-sm">
-            <dd className="text-3xl font-extrabold text-blue-950">{v}</dd>
-            <dt className="text-sm text-slate-600">{k}</dt>
+          <div key={k} className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-2xs">
+            <dd className="text-3xl font-extrabold tabular-nums text-blue-950">{v}</dd>
+            <dt className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</dt>
           </div>
         ))}
       </dl>
+
       {s.top.length > 0 && (
-        <section>
-          <h2 className="mb-2 text-xl font-bold">{en ? "Most common red flags" : "सबैभन्दा धेरै भेटिएका रातो झण्डा"}</h2>
-          <ul className="space-y-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6">
+          <h2 className="mb-4 text-xl font-extrabold tracking-tight text-slate-950">
+            {en ? "Most common red flags" : "सबैभन्दा धेरै भेटिएका रातो झण्डा"}
+          </h2>
+          <ul className="space-y-3.5">
             {s.top.map((x) => (
               <li key={x.id}>
-                <div className="flex justify-between text-sm">
+                <div className="mb-1 flex justify-between text-sm font-medium text-slate-800">
                   <span>{NAMES[x.id]?.[lang] ?? x.id}</span>
-                  <b>{digits(x.n, lang)}</b>
+                  <b className="tabular-nums text-slate-950">{digits(x.n, lang)}</b>
                 </div>
-                <div className="h-3 rounded bg-slate-200"><div className="h-3 rounded bg-red-700" style={{ width: `${(x.n / max) * 100}%` }} /></div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-red-700" style={{ width: `${(x.n / max) * 100}%` }} />
+                </div>
               </li>
             ))}
           </ul>

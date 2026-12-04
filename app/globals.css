@@ -12,11 +12,13 @@
 }
 
 body {
-  background: var(--background);
+  background: radial-gradient(1200px 420px at 50% -120px, #e0ecff 0%, #f8fafc 65%);
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 18px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
@@ -30,6 +32,10 @@ a {
 }
 
 @media print {
+  body {
+    background: #ffffff;
+    font-size: 12pt;
+  }
   header,
   footer,
   .print\:hidden {

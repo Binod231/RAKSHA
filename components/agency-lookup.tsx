@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { digits } from "@/lib/format";
 import { useLang } from "./lang";
+import { SearchIcon } from "./icons";
 
 type Row = { name: string; licence_no: string; status: string; district: string; address: string; snapshot_date: string };
 
@@ -39,36 +40,44 @@ export function AgencyLookup() {
   }
 
   return (
-    <div className="space-y-3" data-testid="agency-lookup">
+    <div className="space-y-3.5" data-testid="agency-lookup">
       <form onSubmit={search} className="flex gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          maxLength={60}
-          placeholder={en ? "Agency name or licence no. (e.g. 892/067/068)" : "एजेन्सीको नाम वा इजाजत नम्बर (जस्तै 892/067/068)"}
-          aria-label={en ? "Agency name or licence number" : "एजेन्सीको नाम वा इजाजत नम्बर"}
-          className="min-w-0 flex-1 rounded-lg border border-slate-400 px-3 py-2 text-base"
-        />
-        <button disabled={busy} className="rounded-lg bg-blue-900 px-4 py-2 font-bold text-white disabled:opacity-60">
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            maxLength={60}
+            placeholder={en ? "Agency name or licence no. (e.g. 892/067/068)" : "एजेन्सीको नाम वा इजाजत नम्बर (जस्तै 892/067/068)"}
+            aria-label={en ? "Agency name or licence number" : "एजेन्सीको नाम वा इजाजत नम्बर"}
+            className="w-full rounded-xl border border-slate-300 bg-slate-50/50 py-2.5 pl-9 pr-3 text-base text-slate-900 focus:border-blue-800 focus:bg-white"
+          />
+        </div>
+        <button
+          disabled={busy}
+          className="rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-bold text-white shadow-2xs transition-colors hover:bg-blue-800 disabled:opacity-60"
+        >
           {busy ? "…" : en ? "Check" : "जाँच्नुहोस्"}
         </button>
       </form>
       {rows && rows.length === 0 && (
-        <p className="rounded border bg-white p-3">
+        <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
           {en
             ? "No agency found with that name or number in DoFE's register. It may be written differently, or it may not be licensed. Check on foreignjob.dofe.gov.np."
             : "यो नाम वा नम्बरको एजेन्सी विभागको दर्ता सूचीमा भेटिएन। नाम फरक लेखिएको वा इजाजत नभएको हुन सक्छ। foreignjob.dofe.gov.np मा जाँच्नुहोस्।"}
         </p>
       )}
       {rows && rows.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="space-y-2.5">
           {rows.map((r) => (
-            <li key={r.licence_no} className="rounded-lg border bg-white p-3">
-              <p>
-                <b>{r.name}</b>{" "}
-                <span className={`ml-1 rounded px-2 py-0.5 text-sm font-bold text-white ${COLOR[r.status] ?? "bg-slate-600"}`}>{r.status.toUpperCase()}</span>
-              </p>
-              <p className="text-sm text-slate-600">
+            <li key={r.licence_no} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <b className="text-slate-950">{r.name}</b>
+                <span className={`rounded-md px-2 py-0.5 text-xs font-bold text-white ${COLOR[r.status] ?? "bg-slate-600"}`}>
+                  {r.status.toUpperCase()}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-slate-600">
                 {en ? "Licence" : "इजाजत"} {r.licence_no} · {r.district}
               </p>
               <p className="text-sm text-slate-600">{r.address}</p>
@@ -76,7 +85,7 @@ export function AgencyLookup() {
           ))}
         </ul>
       )}
-      <p className="text-xs text-slate-600" data-testid="lookup-source">
+      <p className="text-xs text-slate-500" data-testid="lookup-source">
         {rows && live
           ? en
             ? "Checked live on DoFE's register just now. "
@@ -87,7 +96,14 @@ export function AgencyLookup() {
               : `विभाग सम्पर्कमा आएन, त्यसैले यो हाम्रो पछिल्लो प्रति हो (${digits(rows[0]?.snapshot_date ?? "", lang)})। `
             : ""}
         {en ? "Statuses change: confirm on " : "स्थिति परिवर्तन हुन्छ: यहाँ यकिन गर्नुहोस् "}
-        <a className="underline" href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency" target="_blank" rel="noreferrer">foreignjob.dofe.gov.np</a>
+        <a
+          className="font-medium text-blue-800 underline"
+          href="https://foreignjob.dofe.gov.np/Home/RecruitmentAgency"
+          target="_blank"
+          rel="noreferrer"
+        >
+          foreignjob.dofe.gov.np
+        </a>
       </p>
     </div>
   );

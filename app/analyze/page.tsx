@@ -7,6 +7,7 @@ import { pdfToImages } from "@/lib/pdfpages";
 import type { AnalysisResult } from "@/lib/types";
 import { ResultView } from "@/components/result-view";
 import { UI, useLang, useT } from "@/components/lang";
+import { ArrowRightIcon, CameraIcon, InfoIcon, LockIcon, ShieldAlertIcon } from "@/components/icons";
 
 const MAX = 5 * 1024 * 1024;
 
@@ -28,7 +29,10 @@ const ERRORS: Record<string, { ne: string; en: string }> = {
   RATE_LIMIT: { ne: "आजको सीमा (१० वटा) पुग्यो। भोलि फेरि प्रयास गर्नुहोस्।", en: "Daily limit (10) reached. Try again tomorrow." },
   TOO_LARGE: { ne: "फाइल ५ MB भन्दा ठूलो छ।", en: "The file is larger than 5 MB." },
   BAD_TYPE: { ne: "PDF, PNG, JPEG वा WebP फाइल प्रयोग गर्नुहोस्।", en: "Use a PDF, PNG, JPEG or WebP file." },
-  NOT_A_CONTRACT: { ne: "यो रोजगार सम्झौता जस्तो देखिएन। श्रम स्वीकृति (वर्क परमिट) हो भने तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।", en: "This does not look like a job contract. If it is a work permit, use the permit check below." },
+  NOT_A_CONTRACT: {
+    ne: "यो रोजगार सम्झौता जस्तो देखिएन। श्रम स्वीकृति (वर्क परमिट) हो भने तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।",
+    en: "This does not look like a job contract. If it is a work permit, use the permit check below.",
+  },
   AI_FAILED: { ne: "कागज पढ्न सकिएन। स्पष्ट फोटो खिचेर फेरि प्रयास गर्नुहोस्।", en: "We could not read this document. Try a clearer photo." },
   NO_FILE: { ne: "फोटो वा PDF छान्नुहोस्।", en: "Choose a photo or PDF." },
   NEEDS_IMAGES: { ne: "यो कागज पढ्न पेजको फोटो पठाउनुहोस्।", en: "Please send photos of the pages." },
@@ -105,15 +109,37 @@ export default function Analyze() {
     }
   }
 
-  if (auth === "checking") return <p>…</p>;
+  if (auth === "checking") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
+        {lang === "ne" ? "लोड हुँदैछ..." : "Loading..."}
+      </div>
+    );
+  }
   if (auth === "out") {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold">{t(UI.analyze)}</h1>
-        <p>{t({ ne: "आफ्नो सम्झौता जाँच्न साइन इन गर्नुहोस्। साइन इन नगरी नमूना सम्झौता हेर्न सकिन्छ।", en: "Sign in to check your own contract. You can view the sample contracts without signing in." })}</p>
-        <div className="flex gap-3">
-          <Link href="/sign-in?next=/analyze" className="rounded-lg bg-blue-900 px-5 py-3 font-bold text-white">{t(UI.signIn)}</Link>
-          <Link href="/#samples" className="rounded-lg border-2 border-blue-900 px-5 py-3 font-bold text-blue-900">{t(UI.tryDemo)}</Link>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{t(UI.analyze)}</h1>
+        <p className="mt-2 text-slate-600">
+          {t({
+            ne: "आफ्नो सम्झौता जाँच्न साइन इन गर्नुहोस्। साइन इन नगरी नमूना सम्झौता हेर्न सकिन्छ।",
+            en: "Sign in to check your own contract. You can view the sample contracts without signing in.",
+          })}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/sign-in?next=/analyze"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800"
+          >
+            <span>{t(UI.signIn)}</span>
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/#samples"
+            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+          >
+            {t(UI.tryDemo)}
+          </Link>
         </div>
       </div>
     );
@@ -127,17 +153,51 @@ export default function Analyze() {
   ];
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{t(UI.analyze)}</h1>
-      <p className="rounded bg-emerald-50 px-3 py-2 text-emerald-900">🔒 {t(UI.privacy)}</p>
-      <p className="rounded bg-amber-50 px-3 py-2 text-amber-900">
-        {t({ ne: "आफ्नै वास्तविक सम्झौता राख्न सकिन्छ। अरूको व्यक्तिगत कागजात नराख्नुहोस्।", en: "You may upload your own real contract. Do not upload other people's personal documents." })}
-      </p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t(UI.analyze)}</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          {t({
+            ne: "सम्झौताको फोटो वा PDF राख्नुहोस् — रक्षाले मुख्य सर्त नेपालीमा बुझाउँछ र रातो झण्डा देखाउँछ।",
+            en: "Upload photos or a PDF of your contract — Raksha translates key terms into Nepali and flags risks.",
+          })}
+        </p>
+      </div>
 
-      <label className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-900 bg-white p-6 text-center">
-        <span className="text-4xl" aria-hidden>📷</span>
-        <span className="text-lg font-bold">{fileName ?? t({ ne: "फोटो खिच्नुहोस् वा फाइल छान्नुहोस्", en: "Take a photo or choose a file" })}</span>
-        <span className="text-sm text-slate-600">{t({ ne: "PDF वा फोटो (बढीमा ४ पेज) · जम्मा ५ MB सम्म", en: "PDF or photos (up to 4 pages) · 5 MB in total" })}</span>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-sm text-emerald-950">
+          <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+          <span>{t(UI.privacy)}</span>
+        </div>
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-3 text-sm text-amber-950">
+          <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <span>
+            {t({
+              ne: "आफ्नै वास्तविक सम्झौता राख्न सकिन्छ। अरूको व्यक्तिगत कागजात नराख्नुहोस्।",
+              en: "You may upload your own real contract. Do not upload other people's personal documents.",
+            })}
+          </span>
+        </div>
+      </div>
+
+      <label
+        className={`group flex min-h-48 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
+          fileName
+            ? "border-blue-700 bg-blue-50/50"
+            : "border-slate-300 bg-white hover:border-blue-800 hover:bg-blue-50/30"
+        }`}
+      >
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-900 transition-transform group-hover:scale-105">
+          <CameraIcon className="h-7 w-7" />
+        </span>
+        <div>
+          <span className="block text-lg font-bold text-slate-900">
+            {fileName ?? t({ ne: "फोटो खिच्नुहोस् वा फाइल छान्नुहोस्", en: "Take a photo or choose a file" })}
+          </span>
+          <span className="mt-1 block text-sm text-slate-500">
+            {t({ ne: "PDF वा फोटो (बढीमा ४ पेज) · जम्मा ५ MB सम्म", en: "PDF or photos (up to 4 pages) · 5 MB in total" })}
+          </span>
+        </div>
         <input
           ref={input}
           type="file"
@@ -152,14 +212,17 @@ export default function Analyze() {
         />
       </label>
 
-      <details className="rounded-lg border bg-white p-4" data-testid="promise-form">
-        <summary className="cursor-pointer text-lg font-bold">
+      <details className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs" data-testid="promise-form">
+        <summary className="cursor-pointer text-base font-bold text-slate-900 sm:text-lg">
           {t({ ne: "एजेन्टले के भनेको थियो? (ऐच्छिक)", en: "What did the agent tell you? (optional)" })}
         </summary>
-        <p className="mt-2 text-sm text-slate-600">
-          {t({ ne: "जे भनिएको थियो लेख्नुहोस्। हामी सम्झौतासँग दाँजेर फरक देखाउँछौं।", en: "Type what you were promised. We compare it with the contract and show any difference." })}
+        <p className="mt-1.5 text-sm text-slate-600">
+          {t({
+            ne: "जे भनिएको थियो लेख्नुहोस्। हामी सम्झौतासँग दाँजेर फरक देखाउँछौं।",
+            en: "Type what you were promised. We compare it with the contract and show any difference.",
+          })}
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
           {([
             ["job", { ne: "काम", en: "Job" }, "text"],
             ["fee", { ne: "तिर्नुपर्ने शुल्क (रु)", en: "Fee you were told (NPR, 0 if free)" }, "number"],
@@ -169,14 +232,14 @@ export default function Analyze() {
             ["months", { ne: "सम्झौताको महिना", en: "Contract months" }, "number"],
           ] as const).map(([k, label, type]) => (
             <label key={k} className="block text-sm">
-              <span className="font-medium">{t(label)}</span>
+              <span className="font-semibold text-slate-700">{t(label)}</span>
               <input
                 type={type}
                 min={type === "number" ? 0 : undefined}
                 maxLength={type === "text" ? 40 : undefined}
                 value={told[k]}
                 onChange={(e) => setTold({ ...told, [k]: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-400 px-2 py-1 text-base"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 text-base text-slate-900 focus:border-blue-800 focus:bg-white"
               />
             </label>
           ))}
@@ -184,22 +247,36 @@ export default function Analyze() {
       </details>
 
       {error && (
-        <p role="alert" className="rounded bg-red-50 px-3 py-2 text-red-800">
-          {error}{" "}
-          {errorCode === "NOT_A_CONTRACT" && (
-            <Link href="/verify" className="font-bold underline">{t({ ne: "परमिट ठगी जाँच", en: "Is my permit a scam?" })}</Link>
-          )}
-        </p>
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+          <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+          <div>
+            <span>{error}</span>{" "}
+            {errorCode === "NOT_A_CONTRACT" && (
+              <Link href="/verify" className="font-bold underline">
+                {t({ ne: "परमिट ठगी जाँच", en: "Is my permit a scam?" })}
+              </Link>
+            )}
+          </div>
+        </div>
       )}
 
-      <button
-        onClick={run}
-        disabled={busy || !fileName}
-        className="w-full rounded-lg bg-blue-900 px-4 py-4 text-xl font-bold text-white disabled:opacity-50"
-      >
-        {busy ? steps[step][lang] : t(UI.analyze)}
-      </button>
-      {busy && <p className="text-sm text-slate-600">{t({ ne: "यसले करिब ३० सेकेन्ड लाग्न सक्छ।", en: "This can take about 30 seconds." })}</p>}
+      <div className="space-y-2">
+        <button
+          onClick={run}
+          disabled={busy || !fileName}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 px-5 py-4 text-lg font-bold text-white shadow-sm transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy && (
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />
+          )}
+          <span>{busy ? steps[step][lang] : t(UI.analyze)}</span>
+        </button>
+        {busy && (
+          <p className="text-center text-sm text-slate-500">
+            {t({ ne: "यसले करिब ३० सेकेन्ड लाग्न सक्छ।", en: "This can take about 30 seconds." })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
