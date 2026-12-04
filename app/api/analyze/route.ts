@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { extractTerms, sniff } from "@/lib/bedrock";
+import { extractTerms, NeedsImages, sniff, type Upload } from "@/lib/bedrock";
 import { buildResult } from "@/lib/pipeline";
 import { agencyCandidates } from "@/lib/agencylookup";
 import { adminClient, currentUser } from "@/lib/server";
 import { parsePromise } from "@/lib/promise";
 
 const MAX_BYTES = 5 * 1024 * 1024; // Amplify request bodies are capped at 6 MB
+const MAX_PAGES = 4;
 const DAILY_LIMIT = Number(process.env.ANALYSES_PER_DAY) || 10; // per user: every call is billed to the account
 const TIMEOUT_MS = 50_000; // Amplify functions stop at 60 s
 
@@ -27,29 +28,35 @@ export async function POST(req: Request) {
     return fail("RATE_LIMIT", `Daily limit of ${DAILY_LIMIT} analyses reached. Try again tomorrow.`, 429);
   }
 
-  let file: File | null = null;
+  let files: File[] = [];
   let promise: ReturnType<typeof parsePromise> = null;
   try {
     const form = await req.formData();
-    const f = form.get("file");
-    file = f instanceof File ? f : null;
+    files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     promise = parsePromise(form.get("promise"));
   } catch {
     return fail("BAD_REQUEST", "Could not read the upload.", 400);
   }
-  if (!file || file.size === 0) return fail("NO_FILE", "Choose a photo or PDF of the contract.", 400);
-  if (file.size > MAX_BYTES) return fail("TOO_LARGE", "The file is larger than 5 MB.", 413);
+  if (!files.length) return fail("NO_FILE", "Choose a photo or PDF of the contract.", 400);
+  if (files.length > MAX_PAGES) return fail("TOO_MANY", `Send at most ${MAX_PAGES} pages.`, 413);
+  if (files.reduce((n, f) => n + f.size, 0) > MAX_BYTES) return fail("TOO_LARGE", "The files are larger than 5 MB in total.", 413);
 
-  // The file lives only in this request's memory. It is never written to disk or to storage.
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = sniff(bytes);
-  if (!type) return fail("BAD_TYPE", "Use a PDF, PNG, JPEG or WebP file.", 415);
+  // The files live only in this request's memory. They are never written to disk or to storage.
+  const uploads: Upload[] = [];
+  for (const f of files) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const type = sniff(bytes);
+    if (!type) return fail("BAD_TYPE", "Use a PDF, PNG, JPEG or WebP file.", 415);
+    uploads.push({ bytes, type });
+  }
+  if (uploads.length > 1 && uploads.some((u) => u.type.kind === "pdf")) return fail("BAD_TYPE", "Send one PDF, or up to 4 page images.", 415);
 
   const started = Date.now();
   let terms;
   try {
-    terms = await extractTerms(bytes, type, AbortSignal.timeout(TIMEOUT_MS));
+    terms = await extractTerms(uploads, AbortSignal.timeout(TIMEOUT_MS));
   } catch (e) {
+    if (e instanceof NeedsImages) return fail("NEEDS_IMAGES", "This document is not in English or Malay. Send it as page images.", 422);
     console.error("extract failed", e instanceof Error ? e.message : e);
     return fail("AI_FAILED", "We could not read this document. Try a clearer photo.", 502);
   }

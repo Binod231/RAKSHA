@@ -17,7 +17,10 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 **Check a contract**
 
 1. The worker photographs or uploads a contract (PDF, PNG, JPEG, WebP, up to 5 MB).
-2. **Amazon Bedrock** (Nova Pro, Converse API with forced tool use) extracts facts: wage, hours, housing, deductions, fees, duration, termination, passport handling, destination, agency.
+2. **Amazon Bedrock** extracts facts: wage, hours, housing, deductions, fees, duration, termination, passport handling, destination, agency. A cheap language check (Nova Lite) decides the route:
+   - **English or Malay:** Nova Pro reads the file directly (Converse API, forced tool use).
+   - **Any other language (Arabic, Nepali, Korean, Hebrew and more):** three independent readers (Kimi K2.5, Gemma 3 27B, Qwen3-VL) translate the pages into English in parallel; Nova Pro extracts facts from each translation; the readings are merged. Where they differ, the riskier reading is kept (any reader seeing a kept passport is enough; fees need two of three), a plain-text check also looks for "company keeps the passport" in the English, and every disagreement is listed in the result. The English translation is shown to the user. A translated contract is never rated "safe". The Nepali and English explanation for these contracts is built from fixed templates over the extracted facts, so it never depends on a model's Nepali.
+   - A PDF in another language is rendered to page images in the browser (pdf.js) and sent as images, because those readers do not take PDFs.
 3. The terms are explained in Nepali with an English fallback (one-tap toggle, Nepali digits in Nepali mode).
 4. A **rules engine written in TypeScript** decides the red flags. The model never decides what is illegal; it only extracts. Every flag cites a source.
 5. Verdict: **Safe / Risky / Do not sign**, questions to ask before signing, and a drafted complaint letter addressed to DoFE with the offices to contact (DoFE's own phone numbers and its online complaint portal).
@@ -62,7 +65,7 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Managed Postgres + migrations | Six migrations in `migrations/`: `analyses`, `agencies`, the DoFE register, `promise`, DoFE providers, change tracking |
 | Row level security | Owners read and delete only their rows; browsers cannot insert into `analyses` and may update only `share_token`; the DoFE reference tables are public read-only; only the server writes them |
 | Auth (email + password) | Sign-in required to analyse (protects Bedrock spend) and to save history |
-| Bedrock integration | `aws amplifygen3 integration connect bedrock`, pinned to one inference profile, least-privilege IAM |
+| Bedrock integrations | Four `integration connect bedrock` integrations, each pinned to one model (Nova Pro, Nova Lite, and the three readers), with prefixes so their variables do not clash; the server role can call only those models |
 | Secrets | `SYNC_SECRET` set with `aws amplifygen3 var set --secret`; never in code |
 | Access and firewall logs | `logs-config edit`: access 20%, firewall 100%, to CloudWatch, both environments |
 | Managed firewall + headers | Amplify's default WAF, plus HSTS, CSP (allowing only the Amplify backend), X-Frame-Options and nosniff in `next.config.ts` |
@@ -71,7 +74,7 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 
 ### Privacy and safety choices
 
-- **The raw file is never stored.** It lives in the request's memory, goes to Bedrock, and is discarded. Only extracted terms and results are saved.
+- **The raw file is never stored.** It lives in the request's memory, goes to Bedrock, and is discarded. Only extracted terms and results are saved. For a contract read through translation, the English translation is also saved with the owner's result so they can check it; it is never included in a family share link.
 - Share links use a 128-bit random token; sharing can be turned off at any time. The share API never returns the owner id.
 - Rules, not the LLM, decide flags. The prompt tells the model to treat document text as data and ignore instructions inside it.
 - Server-only secrets and credentials; the browser gets only the publishable key.
@@ -116,7 +119,7 @@ aws amplifygen3 deploy -e production    # after review
 
 Use the same `SYNC_SECRET` value as a GitHub repository secret named `SYNC_SECRET` so the scheduled workflow can call `/api/sync`. Optional: `ANALYSES_PER_DAY` overrides the per-user daily limit (default 10).
 
-Bedrock model: `us.amazon.nova-pro-v1:0` (set by the integration as `BEDROCK_MODEL_ID`). Claude models gave better Nepali in an early test but need Anthropic's one-time use-case form, and are sold through AWS Marketplace, which promotional credits may not cover.
+Bedrock models: `us.amazon.nova-pro-v1:0` (extraction; set by the integration as `BEDROCK_MODEL_ID`), `us.amazon.nova-lite-v1:0` (language check), and `moonshotai.kimi-k2.5`, `google.gemma-3-27b-it`, `qwen.qwen3-vl-235b-a22b` (readers for other languages). Add the readers' integrations with `aws amplifygen3 integration connect bedrock --name reader_kimi --arn arn:aws:bedrock:us-east-1::foundation-model/moonshotai.kimi-k2.5 --prefix READ_KIMI --env preview --env production`, and likewise for the others. Claude models are not used: they need Anthropic's one-time use-case form and are sold through AWS Marketplace, which promotional credits may not cover. Whether credits cover the three reader models should be confirmed in Cost Explorer.
 
 Scripts:
 
@@ -129,27 +132,29 @@ Scripts:
 
 ## Cost
 
-Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case Bedrock spend to about $0.10 per user per day. Amplify Gen 3 hosting and backend run on the free Basic plan. Cost Explorer on 3 Dec 2026 showed the Bedrock usage line fully offset by credits. Replace this estimate with the real Bedrock figure after the demo.
+Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case Bedrock spend to about $0.10 per user per day. A contract in another language costs more (three readers plus three extractions): estimate a few cents. Amplify Gen 3 hosting and backend run on the free Basic plan. Cost Explorer for 3 Dec 2026 showed all Bedrock usage that day, about $0.55 across roughly a hundred test analyses, fully offset by credits; that included only Nova models, so check the reader models' line before relying on credits for them.
 
 ## Evaluation
 
-`scripts/eval/run.mjs` generates 12 synthetic documents (English, Malay, Arabic and Nepali contracts, a photographed contract, a recipe) and sends them through the real pipeline (Bedrock Nova Pro, rules engine, register lookup). The active and blocked agencies are read from the register at run time. Result on 3 Dec 2026: **11 of 12 as expected**.
+`scripts/eval/run.mjs` generates 17 synthetic documents and sends them through the real pipeline (Bedrock, rules engine, register lookup): English, Malay, and Arabic, Nepali, Korean and Hebrew contracts (a good and a bad version of each), a photographed contract, a typed-promise case, a blocked agency, and a recipe. The active and blocked agencies are read from the DoFE register at run time. Result on 4 Dec 2026, run three times with the same outcome: **14 of 17 as expected**.
 
 | Case | Expected | Result |
 |---|---|---|
-| English good / bad / risky / blocked agency | safe / do not sign / risky / do not sign | all as expected |
-| English with typed promise (wage, fee) | do not sign with PROMISE_WAGE, PROMISE_FEE | as expected |
-| Photographed bad contract (PNG) | do not sign, passport flagged | as expected |
-| Malay bad | do not sign, passport flagged | as expected |
-| Malay good | safe | **Risky**: the model read the housing clause as unclear. Errs on the safe side. |
-| Arabic and Nepali (3 cases) | warn, never "safe" | warned, never "safe" (one failed closed with an error) |
+| English: good, bad, risky, blocked agency, with typed promise, photographed | safe / do not sign / risky / do not sign / do not sign / do not sign | all as expected |
+| Malay: good, bad | safe / do not sign | as expected |
+| Arabic: good, bad | risky (translated) / do not sign with passport flagged | as expected |
+| Korean: good, bad | risky (translated) / do not sign with passport flagged | as expected |
+| Nepali: good | risky (translated) | as expected |
+| Nepali: bad | do not sign, passport and over-cap fee flagged | **do not sign, passport flagged, but the over-cap service charge was not flagged** |
+| Hebrew: good | risky (translated) | **do not sign (false alarm)**: the readers disagreed on 7 fields and the app said it could not read the document reliably |
+| Hebrew: bad | do not sign, passport flagged | **do not sign, but the passport clause was missed**; the readers disagreed on 10 fields and the app said so |
 | A recipe | rejected as not a contract | as expected |
 
-This is a small test set built by us. It shows the pipeline works on its own test cases, not how accurate it is on real contracts. Run it: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
+Translated contracts take 17 to 33 seconds. This is a small test set built by us, with machine-written documents in Korean and Hebrew: it shows the pipeline works on its own cases, not how accurate it is on real contracts. Run it: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
 
 ## Limits
 
-- Nova Pro reads English and Malay reliably. In tests it invented text for Arabic and Devanagari (Nepali) documents, so the app detects those languages, warns the user, and never returns "safe".
+- English and Malay are read directly and reliably in our tests. Other languages are read through machine translation by three models: it works on our Arabic, Korean and Nepali tests but is less reliable than direct reading, and weak on Hebrew. Such contracts are never rated "safe", the translation is shown, and heavy disagreement between readers is reported. Real scanned or photographed contracts in other scripts are untested and are likely to be harder than our clean synthetic pages. The translated route uses 3 readers, so it costs more and takes 17 to 33 seconds.
 - Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
 - Agency status is read live from DoFE at check time and refreshed every 6 hours. DoFE has no notification feed, so this is not an instant push. If DoFE is unreachable the app uses its last copy and says so. If DoFE changes its website's internal lookup, the sync fails visibly in GitHub Actions and the app keeps its last copy.

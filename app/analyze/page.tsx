@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
+import { pdfToImages } from "@/lib/pdfpages";
 import type { AnalysisResult } from "@/lib/types";
 import { ResultView } from "@/components/result-view";
 import { UI, useLang, useT } from "@/components/lang";
@@ -30,6 +31,8 @@ const ERRORS: Record<string, { ne: string; en: string }> = {
   NOT_A_CONTRACT: { ne: "यो रोजगार सम्झौता जस्तो देखिएन।", en: "This does not look like a job contract." },
   AI_FAILED: { ne: "कागज पढ्न सकिएन। स्पष्ट फोटो खिचेर फेरि प्रयास गर्नुहोस्।", en: "We could not read this document. Try a clearer photo." },
   NO_FILE: { ne: "फोटो वा PDF छान्नुहोस्।", en: "Choose a photo or PDF." },
+  NEEDS_IMAGES: { ne: "यो कागज पढ्न पेजको फोटो पठाउनुहोस्।", en: "Please send photos of the pages." },
+  TOO_MANY: { ne: "बढीमा ४ पेज पठाउन सकिन्छ।", en: "You can send at most 4 pages." },
 };
 
 export default function Analyze() {
@@ -56,16 +59,16 @@ export default function Analyze() {
   }, [busy]);
 
   async function run() {
-    const raw = input.current?.files?.[0];
+    const picked = Array.from(input.current?.files ?? []).slice(0, 4);
+    const raw = picked[0];
     if (!raw) return setError(t(ERRORS.NO_FILE));
     setError(null);
     setBusy(true);
     setStep(0);
     try {
-      const file = await prepare(raw);
-      if (file.size > MAX) throw { code: "TOO_LARGE" };
-      const body = new FormData();
-      body.set("file", file);
+      const parts = await Promise.all(picked.map(prepare));
+      const file = parts[0];
+      if (parts.reduce((n, f) => n + f.size, 0) > MAX) throw { code: "TOO_LARGE" };
       const promise = {
         job: told.job || undefined,
         wage: told.wage && told.currency ? { amount: told.wage, currency: told.currency } : undefined,
@@ -73,9 +76,19 @@ export default function Analyze() {
         contract_months: told.months || undefined,
         fee_npr: told.fee === "" ? undefined : told.fee,
       };
-      if (Object.values(promise).some((v) => v !== undefined)) body.set("promise", JSON.stringify(promise));
-      const res = await fetch("/api/analyze", { method: "POST", body });
-      const json = await res.json().catch(() => ({}));
+      const send = async (parts: File[]) => {
+        const body = new FormData();
+        for (const p of parts) body.append("file", p);
+        if (Object.values(promise).some((v) => v !== undefined)) body.set("promise", JSON.stringify(promise));
+        const res = await fetch("/api/analyze", { method: "POST", body });
+        return { res, json: await res.json().catch(() => ({})) };
+      };
+      let { res, json } = await send(parts);
+      // A PDF that is not in English or Malay: render its pages to images here and send those instead.
+      if (!res.ok && json?.error?.code === "NEEDS_IMAGES" && parts.length === 1 && file.type === "application/pdf") {
+        setStep(1);
+        ({ res, json } = await send(await pdfToImages(file)));
+      }
       if (!res.ok) throw { code: json?.error?.code ?? "AI_FAILED" };
       if (input.current) input.current.value = "";
       setFileName(null);
@@ -121,14 +134,18 @@ export default function Analyze() {
       <label className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-900 bg-white p-6 text-center">
         <span className="text-4xl" aria-hidden>📷</span>
         <span className="text-lg font-bold">{fileName ?? t({ ne: "फोटो खिच्नुहोस् वा फाइल छान्नुहोस्", en: "Take a photo or choose a file" })}</span>
-        <span className="text-sm text-slate-600">PDF, PNG, JPEG, WebP · max 5 MB</span>
+        <span className="text-sm text-slate-600">{t({ ne: "PDF वा फोटो (बढीमा ४ पेज) · जम्मा ५ MB सम्म", en: "PDF or photos (up to 4 pages) · 5 MB in total" })}</span>
         <input
           ref={input}
           type="file"
           accept="application/pdf,image/png,image/jpeg,image/webp"
           capture="environment"
           className="sr-only"
-          onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+          multiple
+          onChange={(e) => {
+            const f = Array.from(e.target.files ?? []);
+            setFileName(f.length > 1 ? `${f.length} pages` : (f[0]?.name ?? null));
+          }}
         />
       </label>
 

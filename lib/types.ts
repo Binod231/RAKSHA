@@ -76,7 +76,20 @@ export const ExtractionSchema = z.object({
     z.object({ label: BiSchema, value: BiSchema, quote: z.string().nullable().optional() }),
   ),
 });
-export type Extraction = z.infer<typeof ExtractionSchema>;
+/** Present when the document was read through machine translation instead of directly. */
+export type Reading = {
+  route: "translated";
+  from: string;
+  /** the English text the facts were extracted from, so a trusted reader can check it */
+  english: string;
+  readers: string[];
+  /** fields on which the two readers disagreed (the riskier reading was kept) */
+  disagreements: string[];
+};
+/** The same schema without the long bilingual explanation. Used for documents read through translation. */
+export const FactsSchema = ExtractionSchema.omit({ summary: true, key_terms: true });
+export type Facts = z.infer<typeof FactsSchema>;
+export type Extraction = z.infer<typeof ExtractionSchema> & { reading?: Reading };
 
 export type Severity = "high" | "medium" | "low";
 export type Flag = {

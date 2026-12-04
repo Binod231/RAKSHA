@@ -1,6 +1,9 @@
 import { isNpr } from "./currency";
+import { digits } from "./format";
 import { SERVICE_CHARGE_CAP_NPR, SOURCES } from "./sources";
 import { FREE_VISA_COUNTRIES, type AgencyCheck, type Bi, type Extraction, type Flag, type Promise_, type Verdict } from "./types";
+
+const D = (n: number | string) => digits(n, "ne");
 
 const inFreeVisaCountry = (t: Extraction) => (FREE_VISA_COUNTRIES as readonly string[]).includes(t.destination_country);
 
@@ -394,29 +397,52 @@ const rules: Rule[] = [
         ]
       : [],
 
-  // 0. The model cannot read this language reliably (tested: it invents text for Arabic and Devanagari documents)
+  // 0. The document was read through machine translation (not English or Malay)
   (t) => {
-    const lang = t.document_language.toLowerCase();
-    if (/english|malay|bahasa/.test(lang)) return [];
+    const r = t.reading;
+    if (!r) return [];
+    const LABEL: Record<string, Bi> = {
+      passport: { ne: "पासपोर्ट", en: "passport" },
+      deductions: { ne: "तलब कटौती", en: "salary deductions" },
+      fees: { ne: "शुल्क", en: "fees" },
+      return_ticket: { ne: "फर्कने टिकट", en: "return ticket" },
+      termination: { ne: "सम्झौता अन्त्य", en: "termination" },
+      penalty: { ne: "छाड्दा जरिबाना", en: "penalty for quitting" },
+      housing: { ne: "बसोबास", en: "housing" },
+      overtime: { ne: "ओभरटाइम", en: "overtime" },
+      wage: { ne: "तलब", en: "wage" },
+      hours: { ne: "कामको घण्टा", en: "hours" },
+      days: { ne: "कामको दिन", en: "working days" },
+      duration: { ne: "अवधि", en: "contract length" },
+    };
+    const names = r.disagreements.map((d) => LABEL[d] ?? { ne: d, en: d });
+    const single = r.readers.length < 2;
+    const disagree = names.length > 0;
+    const unreliable = names.length >= 5;
     return [
       {
-        id: "LANGUAGE_UNRELIABLE",
+        id: "TRANSLATED",
         severity: "medium",
-        title: {
-          ne: "यो भाषाको कागज हामीले भरपर्दो रूपमा पढ्न सक्दैनौं",
-          en: "We cannot read this language reliably",
-        },
+        title: unreliable
+          ? {
+              ne: `यो कागज (${r.from}) हामीले भरपर्दो रूपमा पढ्न सकेनौं: पाठकहरू धेरै कुरामा असहमत भए`,
+              en: `We could not read this ${r.from} document reliably: the readers disagreed on many points`,
+            }
+          : {
+              ne: `यो कागज ${r.from} भाषामा थियो र मेसिन अनुवादबाट पढियो`,
+              en: `This document is in ${r.from} and was read through machine translation`,
+            },
         why: {
-          ne: `कागज "${t.document_language}" भाषामा देखिन्छ। हाम्रो एआईले अंग्रेजी र मलय भाषा मात्र भरपर्दो रूपमा पढ्छ; अरबी र देवनागरीमा यसले गल्ती गर्न वा केही बनाइदिन सक्छ। त्यसैले यो नतिजालाई "सुरक्षित" नमान्नुहोस्।`,
-          en: `The document appears to be in "${t.document_language}". Our AI reads English and Malay reliably; in Arabic and Devanagari script it can make mistakes or invent text. Do not treat this result as "safe".`,
+          ne: `हामीले कागजलाई ${single ? "एउटा" : D(r.readers.length) + " फरक"} एआई पाठकले अंग्रेजीमा अनुवाद गरी पढ्यौं। अनुवादमा गल्ती हुन सक्छ, त्यसैले यो नतिजालाई "सुरक्षित" भन्न मिल्दैन।${disagree ? ` पाठकबीच यी कुरामा फरक पर्यो: ${names.map((n) => n.ne).join(", ")}। यहाँ जोखिमपूर्ण पढाइ राखिएको छ।` : single ? "" : " सबै पाठकले मुख्य कुरा उस्तै पढे।"} ${unreliable ? " यति धेरै फरक भएकाले नतिजा वा रातो झण्डामा भर नपर्नुहोस्: भरपर्दो व्यक्तिसँग बसेर सम्झौता पढ्नुहोस्।" : ""} तलको अंग्रेजी अनुवाद भरपर्दो व्यक्तिलाई देखाएर यकिन गर्नुहोस्।`,
+          en: `We had ${single ? "one" : `${r.readers.length} different`} AI readers translate the document into English and read the terms from that. Translations can be wrong, so this result is never "safe".${disagree ? ` The readers disagreed on: ${names.map((n) => n.en).join(", ")}. The riskier reading was kept.` : single ? "" : " All readers agreed on the main terms."} ${unreliable ? " With this many differences, do not rely on the verdict or the flags: have a trusted reader go through the contract with you." : ""} Show the English translation below to someone you trust and confirm it.`,
         },
         action: {
-          ne: "अंग्रेजी वा विभागले प्रमाणित नेपाली प्रति माग्नुहोस् र त्यो फोटो राखेर फेरि जाँच्नुहोस्। भरपर्दो व्यक्तिलाई सम्झौता पढाउनुहोस्।",
-          en: "Ask for the English or DoFE-certified Nepali copy and check that instead. Have someone you trust read the contract with you.",
+          ne: "अनुवाद भरपर्दो व्यक्तिलाई देखाउनुहोस्, र विभागले प्रमाणित गरेको नेपाली प्रति माग्नुहोस्।",
+          en: "Show the translation to someone you trust, and ask for the DoFE-certified Nepali copy.",
         },
         question: {
-          ne: "यो सम्झौताको अंग्रेजी वा विभागले प्रमाणित नेपाली प्रति दिनुहोस्।",
-          en: "Please give me an English or DoFE-certified Nepali copy of this contract.",
+          ne: "यो सम्झौताको विभागले प्रमाणित गरेको नेपाली प्रति दिनुहोस्।",
+          en: "Please give me the DoFE-certified Nepali copy of this contract.",
         },
         source: SOURCES.act,
       },

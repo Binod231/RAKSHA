@@ -14,6 +14,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/share/[token]">
     .eq("share_token", token)
     .maybeSingle();
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  // No owner_id and no id are returned.
+  // No owner_id and no id are returned. The English translation of the contract text is private to the owner.
+  const row = data as { extracted_terms?: { reading?: { english?: string } } };
+  if (row.extracted_terms?.reading) row.extracted_terms.reading.english = "";
   return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
 }

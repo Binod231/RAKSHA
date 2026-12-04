@@ -119,6 +119,20 @@ export function ResultView({
         </section>
       )}
 
+      {data.terms.reading?.english && (
+        <details className="rounded-lg border bg-white p-3" data-testid="translation">
+          <summary className="cursor-pointer font-bold">
+            {lang === "ne" ? `अंग्रेजी अनुवाद हेर्नुहोस् (${data.terms.reading.from} बाट)` : `See the English translation (from ${data.terms.reading.from})`}
+          </summary>
+          <p className="mt-2 text-sm text-slate-600">
+            {lang === "ne"
+              ? `मेसिन अनुवाद, ${data.terms.reading.readers.join(" र ")} द्वारा। भरपर्दो व्यक्तिलाई मूल कागजसँग दाँजेर हेर्न लगाउनुहोस्।`
+              : `Machine translation by ${data.terms.reading.readers.join(" and ")}. Ask someone you trust to compare it with the original.`}
+          </p>
+          <pre className="mt-2 whitespace-pre-wrap font-sans text-sm leading-relaxed">{data.terms.reading.english}</pre>
+        </details>
+      )}
+
       <section>
         <h2 className="mb-3 text-xl font-bold">{t(UI.terms)}</h2>
         <dl className="divide-y rounded-lg border bg-white">
