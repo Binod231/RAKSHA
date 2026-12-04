@@ -64,7 +64,7 @@ const rules: Rule[] = [
         id: "FEE_OVER_CAP",
         severity: "high",
         title: {
-          ne: `सेवा शुल्क रु ${SERVICE_CHARGE_CAP_NPR.toLocaleString("en-US")} को सीमाभन्दा बढी छ`,
+          ne: `सेवा शुल्क रु ${D(SERVICE_CHARGE_CAP_NPR.toLocaleString("en-US"))} को सीमाभन्दा बढी छ`,
           en: `Service charge is above the NPR ${SERVICE_CHARGE_CAP_NPR.toLocaleString("en-US")} cap`,
         },
         why: {

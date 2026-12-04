@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { backend } from "@/lib/backend";
 import { UI, useT } from "@/components/lang";
-import { ShieldIcon } from "@/components/icons";
+import { LogoMark } from "@/components/logo";
 
 const MESSAGES: Record<string, { ne: string; en: string }> = {
   INVALID_EMAIL_OR_PASSWORD: { ne: "इमेल वा पासवर्ड मिलेन।", en: "Email or password is wrong." },
@@ -51,10 +51,8 @@ export default function SignIn() {
   const input =
     "mt-1 w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-base text-slate-900 focus:border-blue-800 focus:bg-white";
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-900">
-        <ShieldIcon className="h-6 w-6" />
-      </div>
+    <div className="card mx-auto max-w-md p-6 sm:p-8">
+      <LogoMark className="mb-4 h-12 w-12 drop-shadow-sm" />
       <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">
         {mode === "in" ? t(UI.signIn) : t(UI.signUp)}
       </h1>

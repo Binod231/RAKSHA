@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { backend } from "@/lib/backend";
 import { UI, useLang, useT } from "./lang";
-import { LanguagesIcon, ShieldIcon } from "./icons";
+import { LanguagesIcon } from "./icons";
+import { Logo } from "./logo";
 
 export function Header() {
   const t = useT();
@@ -26,72 +27,85 @@ export function Header() {
     window.location.href = "/";
   }
 
-  const navLink = (href: string, label: string) => {
-    const active = pathname === href || (href !== "/" && pathname.startsWith(href));
-    return (
-      <Link
-        href={href}
-        className={`rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
-          active ? "bg-blue-50 text-blue-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-        }`}
-      >
-        {label}
-      </Link>
-    );
-  };
+  const items = [
+    { href: "/analyze", label: t(UI.analyze) },
+    { href: "/agencies", label: lang === "ne" ? "एजेन्सी जाँच" : "Agencies" },
+    { href: "/verify", label: lang === "ne" ? "परमिट जाँच" : "Permit check" },
+    ...(state === "in" ? [{ href: "/history", label: t(UI.history) }] : []),
+  ];
+  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md print:hidden">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-900 text-white shadow-xs transition-transform group-hover:scale-[1.03]">
-            <ShieldIcon className="h-5 w-5" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">रक्षा · Raksha</span>
-            <span className="text-[11px] font-medium text-slate-500">
-              {lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"}
-            </span>
-          </span>
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg print:hidden">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
+        <Link href="/" aria-label="Raksha" className="rounded-lg">
+          <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <div className="hidden items-center gap-1 sm:flex">
-            {navLink("/analyze", t(UI.analyze))}
-            {navLink("/agencies", lang === "ne" ? "एजेन्सी" : "Agencies")}
-            {navLink("/verify", lang === "ne" ? "परमिट जाँच" : "Permit check")}
+        <nav className="flex items-center gap-1.5" aria-label="Main">
+          <div className="hidden items-center gap-0.5 md:flex">
+            {items.map((i) => (
+              <Link
+                key={i.href}
+                href={i.href}
+                aria-current={isActive(i.href) ? "page" : undefined}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                  isActive(i.href) ? "bg-blue-50 text-blue-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                }`}
+              >
+                {i.label}
+              </Link>
+            ))}
           </div>
-
           <button
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
             aria-label="Switch language"
           >
-            <LanguagesIcon className="h-4 w-4 text-slate-500" />
+            <LanguagesIcon className="h-4 w-4 text-blue-700" />
             <span>{lang === "ne" ? "English" : "नेपाली"}</span>
           </button>
-
           {state === "in" && (
-            <>
-              {navLink("/history", t(UI.history))}
-              <button
-                onClick={signOut}
-                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-              >
-                {t(UI.signOut)}
-              </button>
-            </>
+            <button
+              onClick={signOut}
+              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 sm:block"
+            >
+              {t(UI.signOut)}
+            </button>
           )}
           {state === "out" && (
             <Link
               href="/sign-in"
-              className="rounded-lg bg-blue-900 px-3.5 py-1.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-blue-800"
+              className="whitespace-nowrap rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-card transition-colors hover:bg-blue-800"
             >
               {t(UI.signIn)}
             </Link>
           )}
         </nav>
       </div>
+
+      {/* Phones: the main links as a scrollable row, so nothing is hidden. */}
+      <nav aria-label="Sections" className="border-t border-slate-100 md:hidden">
+        <div className="mx-auto flex max-w-5xl gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+          {items.map((i) => (
+            <Link
+              key={i.href}
+              href={i.href}
+              aria-current={isActive(i.href) ? "page" : undefined}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                isActive(i.href) ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {i.label}
+            </Link>
+          ))}
+          {state === "in" && (
+            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-1.5 text-sm font-semibold text-slate-700 sm:hidden">
+              {t(UI.signOut)}
+            </button>
+          )}
+        </div>
+      </nav>
     </header>
   );
 }

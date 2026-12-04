@@ -73,6 +73,10 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Environments | `preview` for testing, `production` for release |
 | Local stack | `aws amplifygen3 local run` for development |
 
+### Brand and design
+
+The mark is a navy shield with a crimson cap and a white check (`app/icon.svg`, also used in the header, footer and sign-in page). The same artwork generates the browser-tab favicon (`app/favicon.ico`, `app/icon.svg`), the iPhone/Android home-screen icons (`app/apple-icon.png`, `public/brand/`), the web app manifest (`app/manifest.ts`) and the link-preview image (`app/opengraph-image.png`). Brand colours are defined once in `app/globals.css` (a navy `blue` scale and one crimson accent), and shared pieces (`card`, `btn-primary`, `section-title`) are Tailwind utilities defined there, so every page follows the same look. There are no emoji in the interface: icons are inline SVG (`components/icons.tsx`). On phones the main navigation is a scrollable row under the header, and each red flag opens to its explanation and source.
+
 ### Why the analyze response is streamed
 
 The CDN in front of an Amplify app answers 504 if no byte arrives within about 25 seconds, even though the function limit is 60. A contract in another language takes 20 to 40 seconds, so `/api/analyze` sends a first byte at once and a heartbeat every 8 seconds, then the JSON result. We measured this on the deployed preview: a 45-second response with heartbeats arrived intact, while the same wait without heartbeats was cut off after about 28 seconds. Because the status line is sent first, errors from this point on are returned as `{"error": {...}}` with HTTP 200.

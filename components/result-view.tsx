@@ -59,39 +59,49 @@ const SEV = {
   },
 } as const;
 
-function FlagCard({ f }: { f: Flag }) {
+function FlagCard({ f, open }: { f: Flag; open: boolean }) {
   const t = useT();
   const { lang } = useLang();
   const s = SEV[f.severity];
   return (
-    <li className={`rounded-xl border border-l-4 p-4 sm:p-5 ${s.cls}`}>
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${s.pill}`}>
-            {s[lang]}
+    <li className={`rounded-xl border border-l-4 ${s.cls}`}>
+      <details open={open} className="group">
+        <summary className="flex cursor-pointer list-none items-start gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${s.pill}`}>{s[lang]}</span>
+              <h3 className="text-lg font-bold leading-snug text-slate-950">{t(f.title)}</h3>
+            </div>
+            {f.evidence && (
+              <blockquote className="rounded-lg border border-slate-200/70 bg-white/80 px-3 py-2 text-sm italic text-slate-700">
+                “{f.evidence}”
+              </blockquote>
+            )}
+          </div>
+          <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/80 text-slate-600 ring-1 ring-slate-200 transition-transform group-open:rotate-180" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </span>
-          <h3 className="text-lg font-bold leading-snug text-slate-950">{t(f.title)}</h3>
+          <span className="sr-only">{lang === "ne" ? "विवरण खोल्नुहोस् वा बन्द गर्नुहोस्" : "Show or hide details"}</span>
+        </summary>
+        <div className="space-y-2.5 border-t border-black/5 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+          <p className="text-base text-slate-800">
+            <span className="font-bold text-slate-950">{t(UI.why)}: </span>
+            {t(f.why)}
+          </p>
+          <p className="text-base text-slate-800">
+            <span className="font-bold text-slate-950">{t(UI.action)}: </span>
+            {t(f.action)}
+          </p>
+          <p className="pt-1 text-xs font-medium text-slate-600">
+            {t(UI.source)}:{" "}
+            <a className="text-blue-800 underline underline-offset-2 hover:text-blue-950" href={f.source.url} target="_blank" rel="noreferrer">
+              {f.source.label}
+            </a>
+          </p>
         </div>
-        {f.evidence && (
-          <blockquote className="rounded-lg border border-slate-200/70 bg-white/80 px-3 py-2 text-sm italic text-slate-700">
-            “{f.evidence}”
-          </blockquote>
-        )}
-        <p className="text-base text-slate-800">
-          <span className="font-bold text-slate-950">{t(UI.why)}: </span>
-          {t(f.why)}
-        </p>
-        <p className="text-base text-slate-800">
-          <span className="font-bold text-slate-950">{t(UI.action)}: </span>
-          {t(f.action)}
-        </p>
-        <p className="pt-1 text-xs font-medium text-slate-600">
-          {t(UI.source)}:{" "}
-          <a className="text-blue-800 underline underline-offset-2 hover:text-blue-950" href={f.source.url} target="_blank" rel="noreferrer">
-            {f.source.label}
-          </a>
-        </p>
-      </div>
+      </details>
     </li>
   );
 }
@@ -157,12 +167,28 @@ export function ResultView({
 
       {data.flags.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xl font-extrabold tracking-tight text-slate-950">{t(UI.redFlags)}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-extrabold tracking-tight text-slate-950">{t(UI.redFlags)}</h2>
+            <div className="flex flex-wrap gap-1.5 text-xs font-bold" data-testid="flag-counts">
+              {(["high", "medium", "low"] as const).map((sev) => {
+                const n = data.flags.filter((f) => f.severity === sev).length;
+                if (!n) return null;
+                return (
+                  <span key={sev} className={`rounded-full border px-2.5 py-1 ${SEV[sev].pill}`}>
+                    {digits(n, lang)} {SEV[sev][lang]}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
           <ul className="space-y-3">
-            {data.flags.map((f) => (
-              <FlagCard key={f.id} f={f} />
+            {data.flags.map((f, i) => (
+              <FlagCard key={f.id} f={f} open={i < 2} />
             ))}
           </ul>
+          <p className="text-xs text-slate-500">
+            {lang === "ne" ? "कारण र के गर्ने हेर्न हरेक झण्डामा थिच्नुहोस्।" : "Tap a flag to see why it matters and what to do."}
+          </p>
         </section>
       )}
 
