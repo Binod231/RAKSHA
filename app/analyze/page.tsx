@@ -29,6 +29,7 @@ const ERRORS: Record<string, { ne: string; en: string }> = {
   RATE_LIMIT: { ne: "आजको सीमा (१० वटा) पुग्यो। भोलि फेरि प्रयास गर्नुहोस्।", en: "Daily limit (10) reached. Try again tomorrow." },
   TOO_LARGE: { ne: "फाइल ५ MB भन्दा ठूलो छ।", en: "The file is larger than 5 MB." },
   BAD_TYPE: { ne: "PDF, PNG, JPEG वा WebP फाइल प्रयोग गर्नुहोस्।", en: "Use a PDF, PNG, JPEG or WebP file." },
+  IS_PERMIT: { ne: "यो श्रम स्वीकृति वा भिसा जस्तो देखिन्छ, सम्झौता होइन। रक्षाले परमिट असली हो कि होइन भन्न सक्दैन: त्यो वैदेशिक रोजगार विभागले मात्र पुष्टि गर्न सक्छ। तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।", en: "This looks like a work permit or visa, not a contract. Raksha cannot tell whether a permit is genuine: only DoFE can confirm that. Use the permit check below, and upload the job contract here." },
   NOT_A_CONTRACT: {
     ne: "यो रोजगार सम्झौता जस्तो देखिएन। श्रम स्वीकृति (वर्क परमिट) हो भने तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।",
     en: "This does not look like a job contract. If it is a work permit, use the permit check below.",
@@ -251,7 +252,7 @@ export default function Analyze() {
           <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
           <div>
             <span>{error}</span>{" "}
-            {errorCode === "NOT_A_CONTRACT" && (
+            {(errorCode === "NOT_A_CONTRACT" || errorCode === "IS_PERMIT") && (
               <Link href="/verify" className="font-bold underline">
                 {t({ ne: "परमिट ठगी जाँच", en: "Is my permit a scam?" })}
               </Link>

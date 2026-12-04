@@ -18,6 +18,7 @@ export type DemoCase = {
 
 const clauses = { wage: null, hours: null, housing: null, fees_paid_by_worker: null, deductions: null, passport: null, return_ticket: null, termination: null };
 const base = {
+  document_kind: "contract" as const,
   clauses,
   is_employment_document: true,
   employer_name: "Synthetic Employer Co. (invented)",

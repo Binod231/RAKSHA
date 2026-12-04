@@ -40,6 +40,8 @@ const Money = z.object({
 
 /** What the model must return. Facts only: the code, not the model, decides what is a red flag. */
 export const ExtractionSchema = z.object({
+  /** What kind of paper this is. A permit or visa is not a contract and is not analysed as one. */
+  document_kind: z.enum(["contract", "labour_permit_or_visa", "other"]),
   is_employment_document: z.boolean(),
   document_language: z.string(),
   /** Exact sentences copied from the document, in its own language, BEFORE the decisions below. null if absent. */

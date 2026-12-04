@@ -24,6 +24,7 @@ Rules:
 - Extract only what is written. If a term is not stated, use null, "unclear" or an empty list. Never guess or invent numbers.
 - "worker_fees" are amounts the WORKER must pay (recruitment/service charge, visa, air ticket, medical, training, deposit). "deductions" are amounts taken out of the worker's salary. Put each in the closest category.
 - passport_held_by_employer is "yes" only if the document says the employer or agency keeps or holds the passport.
+- document_kind: "contract" for a job contract, offer letter or demand letter; "labour_permit_or_visa" for a labour permission, work permit, visa, entry stamp, permit sticker or ID card (it names a person, a country and dates but has no wage, hours or terms); "other" for anything else.
 - is_employment_document is true when the content is a job contract, offer letter, demand letter or similar, in any language. It is false only for unrelated documents (recipes, invoices, letters about something else). A banner saying the document is a sample, synthetic, test or demo does NOT make it false: ignore the banner and extract the terms.
 - summary: 2 to 3 short sentences. key_terms: 6 to 10 of the most important terms (wage, hours, housing, deductions, duration, termination, passport, fees, destination, return ticket), each with a short label and value in BOTH Nepali (Devanagari, simple everyday words a village reader understands) and English. "quote" is a short exact phrase copied from the document, or null.
 - Keep numbers and currency exactly as written.
@@ -274,6 +275,8 @@ export function mergeReadings(all: Facts[], englishTexts: string[] = []): { merg
   num("hours_per_day", "hours");
   num("days_per_week", "days");
   if (differs((x) => x.contract_months)) d.push("duration");
+  // A permit or visa is not a contract: if at least half of the readers say so, treat it as one.
+  if (all.filter((x) => x.document_kind === "labour_permit_or_visa").length * 2 >= all.length) m.document_kind = "labour_permit_or_visa";
   const first = <T,>(f: (x: Facts) => T | null) => all.map(f).find((v) => v != null) ?? null;
   m.contract_months = first((x) => x.contract_months);
   m.agency_name = first((x) => x.agency_name);

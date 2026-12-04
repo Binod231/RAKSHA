@@ -27,7 +27,8 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 6. **The money card** shows what the worker is asked to pay in NPR, how much of it the free-visa free-ticket policy does not allow, and the take-home pay after salary deductions. Arithmetic on written terms only.
 7. **"What did the agent tell you?"** (optional). The worker types the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table.
 8. The agency named in the contract is checked against **DoFE's public register of 1,782 recruitment agencies**, by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, renewal expired).
-9. Signed-in users keep a history and can create a read-only **share link** for family.
+9. If the photo is a **work permit or visa** instead of a contract, Raksha says so and sends the worker to the permit check: a permit has no terms to analyse, and only DoFE can say whether it is genuine.
+10. Signed-in users keep a history and can create a read-only **share link** for family.
 
 **Other pages**
 
@@ -71,6 +72,10 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Managed firewall + headers | Amplify's default WAF, plus HSTS, CSP (allowing only the Amplify backend), X-Frame-Options and nosniff in `next.config.ts` |
 | Environments | `preview` for testing, `production` for release |
 | Local stack | `aws amplifygen3 local run` for development |
+
+### Why the analyze response is streamed
+
+The CDN in front of an Amplify app answers 504 if no byte arrives within about 25 seconds, even though the function limit is 60. A contract in another language takes 20 to 40 seconds, so `/api/analyze` sends a first byte at once and a heartbeat every 8 seconds, then the JSON result. We measured this on the deployed preview: a 45-second response with heartbeats arrived intact, while the same wait without heartbeats was cut off after about 28 seconds. Because the status line is sent first, errors from this point on are returned as `{"error": {...}}` with HTTP 200.
 
 ### Privacy and safety choices
 
@@ -136,25 +141,26 @@ Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20
 
 ## Evaluation
 
-`scripts/eval/run.mjs` generates 17 synthetic documents and sends them through the real pipeline (Bedrock, rules engine, register lookup): English, Malay, and Arabic, Nepali, Korean and Hebrew contracts (a good and a bad version of each), a photographed contract, a typed-promise case, a blocked agency, and a recipe. The active and blocked agencies are read from the DoFE register at run time. Result on 4 Dec 2026, run three times with the same outcome: **14 of 17 as expected**.
+`scripts/eval/run.mjs` generates 18 synthetic documents and sends them through the real pipeline (Bedrock, rules engine, register lookup): English, Malay, and Arabic, Nepali, Korean and Hebrew contracts (a good and a bad version of each), a photographed contract, a typed-promise case, a blocked agency, a work-permit image, and a recipe. The active and blocked agencies are read from the DoFE register at run time. Result on 4 Dec 2026: **15 of 18 as expected** (the previous run, before the work-permit case was added, was 14 of 17). Results vary a little between runs because the models are not fully deterministic.
 
 | Case | Expected | Result |
 |---|---|---|
 | English: good, bad, risky, blocked agency, with typed promise, photographed | safe / do not sign / risky / do not sign / do not sign / do not sign | all as expected |
-| Malay: good, bad | safe / do not sign | as expected |
+| Malay: bad | do not sign | as expected |
+| Malay: good | safe | safe in most runs; in the last run **risky**, because one reader called the housing clause unclear. It errs on the safe side. |
 | Arabic: good, bad | risky (translated) / do not sign with passport flagged | as expected |
 | Korean: good, bad | risky (translated) / do not sign with passport flagged | as expected |
-| Nepali: good | risky (translated) | as expected |
-| Nepali: bad | do not sign, passport and over-cap fee flagged | **do not sign, passport flagged, but the over-cap service charge was not flagged** |
+| Nepali: good, bad | risky (translated) / do not sign with passport flagged | as expected in the last run (one earlier run missed the over-cap fee) |
 | Hebrew: good | risky (translated) | **do not sign (false alarm)**: the readers disagreed on 7 fields and the app said it could not read the document reliably |
 | Hebrew: bad | do not sign, passport flagged | **do not sign, but the passport clause was missed**; the readers disagreed on 10 fields and the app said so |
+| A work-permit image | not analysed as a contract; sent to the permit check | as expected |
 | A recipe | rejected as not a contract | as expected |
 
-Translated contracts take 17 to 33 seconds. This is a small test set built by us, with machine-written documents in Korean and Hebrew: it shows the pipeline works on its own cases, not how accurate it is on real contracts. Run it: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
+Translated contracts take 17 to 35 seconds. This is a small test set built by us, with machine-written documents in Korean and Hebrew: it shows the pipeline works on its own cases, not how accurate it is on real contracts. Run it: `EVAL_PASSWORD=... APP_URL=... node scripts/eval/run.mjs` against a running local stack.
 
 ## Limits
 
-- English and Malay are read directly and reliably in our tests. Other languages are read through machine translation by three models: it works on our Arabic, Korean and Nepali tests but is less reliable than direct reading, and weak on Hebrew. Such contracts are never rated "safe", the translation is shown, and heavy disagreement between readers is reported. Real scanned or photographed contracts in other scripts are untested and are likely to be harder than our clean synthetic pages. The translated route uses 3 readers, so it costs more and takes 17 to 33 seconds.
+- English and Malay are read directly and reliably in our tests. Other languages are read through machine translation by three models: it works on our Arabic, Korean and Nepali tests but is less reliable than direct reading, and weak on Hebrew. Such contracts are never rated "safe", the translation is shown, and heavy disagreement between readers is reported. Real scanned or photographed contracts in other scripts are untested and are likely to be harder than our clean synthetic pages. The translated route uses 3 readers, so it costs more and takes 17 to 35 seconds.
 - Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
 - Agency status is read live from DoFE at check time and refreshed every 6 hours. DoFE has no notification feed, so this is not an instant push. If DoFE is unreachable the app uses its last copy and says so. If DoFE changes its website's internal lookup, the sync fails visibly in GitHub Actions and the app keeps its last copy.

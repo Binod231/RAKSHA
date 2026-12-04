@@ -66,6 +66,9 @@ export async function POST(req: Request) {
       console.error("extract failed", e instanceof Error ? e.message : e);
       return err("AI_FAILED", "We could not read this document. Try a clearer photo.");
     }
+    if (terms.document_kind === "labour_permit_or_visa") {
+      return err("IS_PERMIT", "This looks like a work permit or visa, not a contract.");
+    }
     if (!terms.is_employment_document) {
       return err("NOT_A_CONTRACT", "This does not look like a job contract or offer letter.");
     }

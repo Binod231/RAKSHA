@@ -45,13 +45,16 @@ const cases = [
   ...["ar", "ne", "ko", "he"].flatMap((l) => [translated(`${l}-good`, l, "good"), translated(`${l}-bad`, l, "bad")]),
   { id: "en-promise", lang: "en", c: { ...GOOD, ...A }, promise: { wage: { amount: 2200, currency: "MYR" }, fee_npr: 0 }, verdict: "do_not_sign", flags: ["PROMISE_WAGE", "PROMISE_FEE"] },
   { id: "photo-bad", lang: "en", photo: true, c: { ...BAD, ...A }, verdict: "do_not_sign", flags: ["PASSPORT_RETAINED"] },
+  { id: "work-permit", lang: "en", permit: true, image: true, error: "IS_PERMIT" },
   { id: "not-a-contract", lang: "en", recipe: true, error: "NOT_A_CONTRACT" },
 ];
 
 const chrome = (args) => execFileSync(CHROME, ["--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", ...args], { stdio: "ignore" });
 for (const k of cases) {
   const html = path.join(OUT, `${k.id}.html`);
-  fs.writeFileSync(html, k.recipe
+  fs.writeFileSync(html, k.permit
+    ? `<html><head><meta charset="utf-8"><style>body{font-family:"Noto Sans","Noto Sans Devanagari",sans-serif;font-size:16px;margin:30px;width:760px;border:3px double #036;padding:20px}h2{text-align:center;margin:4px}.b{border:2px solid #b00;color:#b00;text-align:center;font-weight:bold;margin:8px 0;padding:3px}td{padding:4px 10px;border-bottom:1px solid #ccc}</style></head><body><div class="b">SYNTHETIC TEST IMAGE. Invented person. Not a real permit.</div><h2>Government of Nepal · नेपाल सरकार</h2><h2>Department of Foreign Employment · वैदेशिक रोजगार विभाग</h2><h2>LABOUR PERMISSION · श्रम स्वीकृति</h2><table><tr><td>Name</td><td>RAM BAHADUR TEST</td></tr><tr><td>Passport No.</td><td>PA0000000</td></tr><tr><td>Destination</td><td>Malaysia</td></tr><tr><td>Permission No.</td><td>00-000-000000</td></tr><tr><td>Valid until</td><td>2027-02-20</td></tr></table></body></html>`
+    : k.recipe
     ? `<html><body style="font-family:sans-serif;margin:40px"><h1>Dal Bhat recipe</h1><p>Rinse 1 cup lentils, boil with turmeric and salt for 20 minutes. Serve with rice.</p></body></html>`
     : page(k.lang, k.c));
   const asImage = k.photo || k.image;
