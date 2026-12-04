@@ -28,7 +28,7 @@ const ERRORS: Record<string, { ne: string; en: string }> = {
   RATE_LIMIT: { ne: "आजको सीमा (१० वटा) पुग्यो। भोलि फेरि प्रयास गर्नुहोस्।", en: "Daily limit (10) reached. Try again tomorrow." },
   TOO_LARGE: { ne: "फाइल ५ MB भन्दा ठूलो छ।", en: "The file is larger than 5 MB." },
   BAD_TYPE: { ne: "PDF, PNG, JPEG वा WebP फाइल प्रयोग गर्नुहोस्।", en: "Use a PDF, PNG, JPEG or WebP file." },
-  NOT_A_CONTRACT: { ne: "यो रोजगार सम्झौता जस्तो देखिएन।", en: "This does not look like a job contract." },
+  NOT_A_CONTRACT: { ne: "यो रोजगार सम्झौता जस्तो देखिएन। श्रम स्वीकृति (वर्क परमिट) हो भने तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।", en: "This does not look like a job contract. If it is a work permit, use the permit check below." },
   AI_FAILED: { ne: "कागज पढ्न सकिएन। स्पष्ट फोटो खिचेर फेरि प्रयास गर्नुहोस्।", en: "We could not read this document. Try a clearer photo." },
   NO_FILE: { ne: "फोटो वा PDF छान्नुहोस्।", en: "Choose a photo or PDF." },
   NEEDS_IMAGES: { ne: "यो कागज पढ्न पेजको फोटो पठाउनुहोस्।", en: "Please send photos of the pages." },
@@ -43,6 +43,7 @@ export default function Analyze() {
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [told, setTold] = useState({ job: "", wage: "", currency: "", hours: "", months: "", fee: "" });
@@ -63,6 +64,7 @@ export default function Analyze() {
     const raw = picked[0];
     if (!raw) return setError(t(ERRORS.NO_FILE));
     setError(null);
+    setErrorCode(null);
     setBusy(true);
     setStep(0);
     try {
@@ -85,17 +87,18 @@ export default function Analyze() {
       };
       let { res, json } = await send(parts);
       // A PDF that is not in English or Malay: render its pages to images here and send those instead.
-      if (!res.ok && json?.error?.code === "NEEDS_IMAGES" && parts.length === 1 && file.type === "application/pdf") {
+      if ((!res.ok || json?.error) && json?.error?.code === "NEEDS_IMAGES" && parts.length === 1 && file.type === "application/pdf") {
         setStep(1);
         ({ res, json } = await send(await pdfToImages(file)));
       }
-      if (!res.ok) throw { code: json?.error?.code ?? "AI_FAILED" };
+      if (!res.ok || json?.error) throw { code: json?.error?.code ?? "AI_FAILED" };
       if (input.current) input.current.value = "";
       setFileName(null);
       if (json.id) router.push(`/history/${json.id}`);
       else setResult(json.result);
     } catch (e) {
       const code = (e as { code?: string })?.code ?? "AI_FAILED";
+      setErrorCode(code);
       setError(t(ERRORS[code] ?? ERRORS.AI_FAILED));
     } finally {
       setBusy(false);
@@ -180,7 +183,14 @@ export default function Analyze() {
         </div>
       </details>
 
-      {error && <p role="alert" className="rounded bg-red-50 px-3 py-2 text-red-800">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded bg-red-50 px-3 py-2 text-red-800">
+          {error}{" "}
+          {errorCode === "NOT_A_CONTRACT" && (
+            <Link href="/verify" className="font-bold underline">{t({ ne: "परमिट ठगी जाँच", en: "Is my permit a scam?" })}</Link>
+          )}
+        </p>
+      )}
 
       <button
         onClick={run}
