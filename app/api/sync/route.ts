@@ -1,11 +1,16 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { allAgencies, allProviders } from "@/lib/dofe";
+import { allAgencies, insurers, medicalBatch, MEDICAL_BATCHES, orientationCentres } from "@/lib/dofe";
 import { adminClient } from "@/lib/server";
 import { applyAgencies, applyProviders } from "@/lib/syncdb";
 
 // Refreshes our copy of DoFE's register. Called on a schedule by GitHub Actions (.github/workflows/sync-dofe.yml)
-// with a shared secret. Each call stays well inside the 60 s function limit: ?part=agencies, then ?part=providers.
+// with a shared secret, in small steps:  ?part=agencies | orientation | insurance | medical&batch=0..N-1
+//
+// DoFE answers slowly and unevenly (the same query takes 0.1 s or 20 s), so each step does a little work. The
+// response is streamed: a first byte at once and a heartbeat every few seconds, because the CDN in front of the
+// app answers 504 if no byte arrives within about 25 s. The status line is sent first, so the outcome is in the
+// body ({"ok": true|false, ...}) and the caller must read it.
 export const maxDuration = 60;
 
 function authorised(req: Request) {
@@ -17,29 +22,59 @@ function authorised(req: Request) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function POST(req: Request) {
-  if (!authorised(req)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const part = new URL(req.url).searchParams.get("part");
-  if (part !== "agencies" && part !== "providers") return NextResponse.json({ error: "part must be agencies or providers" }, { status: 400 });
-
-  const db = adminClient();
-  const { data: run } = await db.from("sync_runs").insert({ summary: { part } }).select("id").single();
-  const started = Date.now();
-  try {
-    const result = part === "agencies" ? await applyAgencies(await guard(await allAgencies(), 1000)) : await applyProviders(await guard(await allProviders(), 300));
-    const summary = { part, ...result, seconds: Math.round((Date.now() - started) / 100) / 10 };
-    if (run?.id) await db.from("sync_runs").update({ finished_at: new Date().toISOString(), ok: true, summary }).eq("id", run.id);
-    return NextResponse.json({ ok: true, ...summary });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : "failed";
-    console.error("sync failed:", message);
-    if (run?.id) await db.from("sync_runs").update({ finished_at: new Date().toISOString(), ok: false, summary: { part, error: message } }).eq("id", run.id);
-    return NextResponse.json({ ok: false, error: message }, { status: 502 });
-  }
-}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
 /** A truncated or empty answer from DoFE must never be applied. */
-async function guard<T>(rows: T[], min: number): Promise<T[]> {
-  if (rows.length < min) throw new Error(`DoFE returned only ${rows.length} rows (expected at least ${min}); nothing applied`);
+function guard<T>(rows: T[], min: number, what: string): T[] {
+  if (rows.length < min) throw new Error(`DoFE returned only ${rows.length} ${what} (expected at least ${min}); nothing applied`);
   return rows;
+}
+
+export async function POST(req: Request) {
+  if (!authorised(req)) return json({ error: "Forbidden" }, 403);
+  const sp = new URL(req.url).searchParams;
+  const part = sp.get("part") ?? "";
+  const batch = Number(sp.get("batch") ?? "0");
+  const valid =
+    part === "agencies" || part === "orientation" || part === "insurance" || (part === "medical" && Number.isInteger(batch) && batch >= 0 && batch < MEDICAL_BATCHES);
+  if (!valid) return json({ error: `part must be agencies, orientation, insurance, or medical with batch 0..${MEDICAL_BATCHES - 1}` }, 400);
+
+  const label = part === "medical" ? `medical ${batch + 1}/${MEDICAL_BATCHES}` : part;
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(enc.encode(" "));
+      const beat = setInterval(() => controller.enqueue(enc.encode(" ")), 6_000);
+      const started = Date.now();
+      const deadline = AbortSignal.timeout(54_000); // the function stops at 60 s
+      const db = adminClient();
+      const { data: run } = await db.from("sync_runs").insert({ summary: { part: label } }).select("id").single();
+      let out: Record<string, unknown>;
+      try {
+        const result =
+          part === "agencies"
+            ? await applyAgencies(guard(await allAgencies(deadline), 1000, "agencies"))
+            : part === "orientation"
+              ? await applyProviders(guard(await orientationCentres(deadline), 100, "orientation centres"))
+              : part === "insurance"
+                ? await applyProviders(guard(await insurers(deadline), 10, "insurers"))
+                : await applyProviders(guard(await medicalBatch(batch, deadline), 1, "medical centres"));
+        out = { ok: true, part: label, ...result, seconds: Math.round((Date.now() - started) / 100) / 10 };
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "failed";
+        console.error(`sync failed (${label}):`, message);
+        out = { ok: false, part: label, error: message, seconds: Math.round((Date.now() - started) / 100) / 10 };
+      }
+      try {
+        if (run?.id) await db.from("sync_runs").update({ finished_at: new Date().toISOString(), ok: out.ok, summary: out }).eq("id", run.id);
+      } catch {
+        /* the result is still returned to the caller */
+      }
+      clearInterval(beat);
+      controller.enqueue(enc.encode(JSON.stringify(out)));
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }

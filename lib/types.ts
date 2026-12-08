@@ -54,6 +54,7 @@ export const ExtractionSchema = z.object({
     passport: z.string().nullable(),
     return_ticket: z.string().nullable(),
     termination: z.string().nullable(),
+    duration: z.string().nullable(),
   }),
   destination_country: z.enum(COUNTRIES),
   employer_name: z.string().nullable(),

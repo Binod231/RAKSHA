@@ -16,7 +16,7 @@ export type DemoCase = {
   promise?: Promise_;
 };
 
-const clauses = { wage: null, hours: null, housing: null, fees_paid_by_worker: null, deductions: null, passport: null, return_ticket: null, termination: null };
+const clauses = { wage: null, hours: null, housing: null, fees_paid_by_worker: null, deductions: null, passport: null, return_ticket: null, termination: null, duration: null };
 const base = {
   document_kind: "contract" as const,
   clauses,

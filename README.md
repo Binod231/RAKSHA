@@ -77,6 +77,10 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 
 The mark is a navy shield with a crimson cap and a white check (`app/icon.svg`, also used in the header, footer and sign-in page). The same artwork generates the browser-tab favicon (`app/favicon.ico`, `app/icon.svg`), the iPhone/Android home-screen icons (`app/apple-icon.png`, `public/brand/`), the web app manifest (`app/manifest.ts`) and the link-preview image (`app/opengraph-image.png`). Brand colours are defined once in `app/globals.css` (a navy `blue` scale and one crimson accent), and shared pieces (`card`, `btn-primary`, `section-title`) are Tailwind utilities defined there, so every page follows the same look. There are no emoji in the interface: icons are inline SVG (`components/icons.tsx`). On phones the main navigation is a scrollable row under the header, and each red flag opens to its explanation and source.
 
+### Tolerant reading of the model's answer
+
+The model is told to return a strict structure, but real contracts make it drift: a country that is not on our list, "1,200 MYR" instead of 1200, a skipped field. An earlier version rejected the whole answer in that case and told the user "we could not read this document" about a readable PDF. Now `lib/lenient.ts` repairs what is unambiguous (numbers written as text, wording differences, a country such as Dubai mapped to UAE or Japan to "Other"). Anything it cannot understand becomes "unclear", never "no", so a repaired field can raise a warning but cannot hide one. The log records which fields needed repair (names only, never values). Two further guards in `lib/normalise.ts`: a one-time fee the worker pays to the agency is never treated as a salary deduction, and a contract length is kept only if the model quotes the sentence it came from (a probation period is not a contract length).
+
 ### Why the analyze response is streamed
 
 The CDN in front of an Amplify app answers 504 if no byte arrives within about 25 seconds, even though the function limit is 60. A contract in another language takes 20 to 40 seconds, so `/api/analyze` sends a first byte at once and a heartbeat every 8 seconds, then the JSON result. We measured this on the deployed preview: a 45-second response with heartbeats arrived intact, while the same wait without heartbeats was cut off after about 28 seconds. Because the status line is sent first, errors from this point on are returned as `{"error": {...}}` with HTTP 200.
@@ -145,7 +149,7 @@ Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20
 
 ## Evaluation
 
-`scripts/eval/run.mjs` generates 18 synthetic documents and sends them through the real pipeline (Bedrock, rules engine, register lookup): English, Malay, and Arabic, Nepali, Korean and Hebrew contracts (a good and a bad version of each), a photographed contract, a typed-promise case, a blocked agency, a work-permit image, and a recipe. The active and blocked agencies are read from the DoFE register at run time. Result on 4 Dec 2026: **15 of 18 as expected** (the previous run, before the work-permit case was added, was 14 of 17). Results vary a little between runs because the models are not fully deterministic.
+`scripts/eval/run.mjs` generates 18 synthetic documents and sends them through the real pipeline (Bedrock, rules engine, register lookup): English, Malay, and Arabic, Nepali, Korean and Hebrew contracts (a good and a bad version of each), a photographed contract, a typed-promise case, a blocked agency, a work-permit image, and a recipe. The active and blocked agencies are read from the DoFE register at run time. Result on 8 Dec 2026: **17 of 18 as expected** (earlier runs: 14 of 17, then 15 of 18) (the previous run, before the work-permit case was added, was 14 of 17). Results vary a little between runs because the models are not fully deterministic.
 
 | Case | Expected | Result |
 |---|---|---|
@@ -155,8 +159,8 @@ Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20
 | Arabic: good, bad | risky (translated) / do not sign with passport flagged | as expected |
 | Korean: good, bad | risky (translated) / do not sign with passport flagged | as expected |
 | Nepali: good, bad | risky (translated) / do not sign with passport flagged | as expected in the last run (one earlier run missed the over-cap fee) |
-| Hebrew: good | risky (translated) | **do not sign (false alarm)**: the readers disagreed on 7 fields and the app said it could not read the document reliably |
-| Hebrew: bad | do not sign, passport flagged | **do not sign, but the passport clause was missed**; the readers disagreed on 10 fields and the app said so |
+| Hebrew: good | risky (translated) | risky in the latest run (an earlier run gave a false "do not sign" because the readers disagreed on 7 fields) |
+| Hebrew: bad | do not sign, passport flagged | **do not sign, but the passport clause was missed** (unchanged since the first run); the readers disagreed on 10 fields and the app said so |
 | A work-permit image | not analysed as a contract; sent to the permit check | as expected |
 | A recipe | rejected as not a contract | as expected |
 
