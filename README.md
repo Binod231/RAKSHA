@@ -147,6 +147,17 @@ Use the same `SYNC_SECRET` value as a GitHub repository secret named `SYNC_SECRE
 
 Bedrock models: `us.amazon.nova-pro-v1:0` (extraction; set by the integration as `BEDROCK_MODEL_ID`), `us.amazon.nova-lite-v1:0` (language check), and `moonshotai.kimi-k2.5`, `google.gemma-3-27b-it`, `qwen.qwen3-vl-235b-a22b` (readers for other languages). Add the readers' integrations with `aws amplifygen3 integration connect bedrock --name reader_kimi --arn arn:aws:bedrock:us-east-1::foundation-model/moonshotai.kimi-k2.5 --prefix READ_KIMI --env preview --env production`, and likewise for the others. Claude models are not used: they need Anthropic's one-time use-case form and are sold through AWS Marketplace, which promotional credits may not cover. Whether credits cover the three reader models should be confirmed in Cost Explorer.
 
+Quality checks (run on every push by `.github/workflows/ci.yml`):
+
+```bash
+npm run typecheck   # next typegen + tsc
+npm run lint
+npm test            # 81 unit tests, no AWS credentials needed
+npm run build
+```
+
+The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, and the permit scam questions. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI.
+
 Scripts:
 
 | Script | Use |
@@ -189,6 +200,10 @@ Translated contracts take 17 to 35 seconds. This is a small test set built by us
 - Name matching can miss; the licence number is more reliable.
 - The promise check compares only what the user types. The `/verify` questions are our reading of the Act and DoFE's pages and should be reviewed by a lawyer or a migrant-rights organisation before real-world use.
 - Please confirm with DoFE that reading its public register this way is acceptable before wide public use.
+
+## Privacy
+
+See [/privacy](https://raksha.amplify.app/privacy) in the app. In short: the uploaded file is held in memory for one request and never stored; only the result is saved, and the owner can delete it (and its share link) from the result page. Bedrock does not share prompts or outputs with model providers or use them for training, [according to AWS](https://repost.aws/knowledge-center/amazon-bedrock-model-data-use).
 
 ## License
 

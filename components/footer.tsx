@@ -47,6 +47,7 @@ export function Footer() {
         {col(ne ? "जानकारी" : "About", [
           { href: "/rules", label: ne ? "नियम र स्रोत" : "Rules and sources" },
           { href: "/impact", label: ne ? "प्रभाव" : "Impact" },
+          { href: "/privacy", label: ne ? "गोपनीयता" : "Privacy" },
           { href: "https://github.com/Binod231/RAKSHA", label: "GitHub", external: true },
         ])}
         {col(ne ? "आधिकारिक" : "Official", [

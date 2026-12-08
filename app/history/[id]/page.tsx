@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { backend } from "@/lib/backend";
 import { rowToResult, type AnalysisRow } from "@/lib/rows";
@@ -18,6 +19,10 @@ export default function Detail({ params }: PageProps<"/history/[id]">) {
   const [row, setRow] = useState<AnalysisRow | null | undefined>(undefined);
   const [token, setToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const router = useRouter();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
     backend()
@@ -36,6 +41,19 @@ export default function Detail({ params }: PageProps<"/history/[id]">) {
     const value = on ? newToken() : null;
     const { error } = await backend().from("analyses").update({ share_token: value }).eq("id", id);
     if (!error) setToken(value);
+  }
+
+  async function remove() {
+    setDeleting(true);
+    setDeleteError(false);
+    // Row level security lets a signed-in user delete only their own rows. select() returns what was deleted.
+    const { data, error } = await backend().from("analyses").delete().eq("id", id).select("id");
+    if (error || !data?.length) {
+      setDeleting(false);
+      setDeleteError(true);
+      return;
+    }
+    router.push("/history");
   }
 
   if (row === undefined) {
@@ -116,6 +134,47 @@ export default function Detail({ params }: PageProps<"/history/[id]">) {
           </div>
         }
       />
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 print:hidden" data-testid="delete-section">
+        <h2 className="text-sm font-bold text-slate-900">{t({ ne: "यो नतिजा मेटाउनुहोस्", en: "Delete this result" })}</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          {t({
+            ne: "मेटाएपछि यो नतिजा र यसको सेयर लिङ्क सधैँका लागि हट्छ। फाइल पहिल्यै सुरक्षित गरिएको थिएन।",
+            en: "Deleting removes this result and its share link for good. Your file was never stored.",
+          })}
+        </p>
+        {!confirmDelete ? (
+          <button
+            className="mt-3 rounded-xl border border-red-300 bg-white px-3.5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+            onClick={() => setConfirmDelete(true)}
+          >
+            {t({ ne: "मेटाउनुहोस्...", en: "Delete..." })}
+          </button>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="alertdialog" aria-label={t({ ne: "मेटाउने पुष्टि", en: "Confirm delete" })}>
+            <span className="text-sm font-semibold text-slate-900">{t({ ne: "साँच्चै मेटाउने?", en: "Delete for good?" })}</span>
+            <button
+              disabled={deleting}
+              className="rounded-xl bg-red-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-60"
+              onClick={remove}
+              data-testid="confirm-delete"
+            >
+              {deleting ? "..." : t({ ne: "हो, मेटाउनुहोस्", en: "Yes, delete" })}
+            </button>
+            <button
+              disabled={deleting}
+              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={() => setConfirmDelete(false)}
+            >
+              {t({ ne: "रद्द गर्नुहोस्", en: "Cancel" })}
+            </button>
+          </div>
+        )}
+        {deleteError && (
+          <p role="alert" className="mt-2 text-sm font-medium text-red-800">
+            {t({ ne: "मेटाउन सकिएन। फेरि प्रयास गर्नुहोस्।", en: "Could not delete. Please try again." })}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
