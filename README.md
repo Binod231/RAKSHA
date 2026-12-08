@@ -12,6 +12,19 @@ Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock*
 
 Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a language they cannot read. Amnesty International's 2017 survey found that [almost two-thirds of Nepali workers surveyed in Nepal and Malaysia paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/). Since July 2015 Nepal's free-visa free-ticket policy has required employers in seven countries to pay for the visa and air ticket, and caps the agency service charge at NPR 10,000. Many workers do not know this when an agent asks for NPR 100,000. Fake permits and unlicensed agents add to the risk.
 
+## Who it helps, and why this is social good
+
+**The community.** Nepali workers heading to the Gulf and Malaysia, many of whom cannot read the contract they are asked to sign. Their remittances are roughly [a quarter of Nepal's GDP](https://www.ilo.org/sites/default/files/2025-10/PPR%20MW%20factsheet.pdf) (ILO), so the cost of their being cheated falls on whole households, not only on them.
+
+**The harm, from outside sources.**
+- Almost two-thirds of the Nepali workers Amnesty surveyed in Nepal and Malaysia [paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/).
+- The ILO says many workers [take on substantial debt before they get a job abroad, which raises their vulnerability to exploitation](https://www.ilo.org/resource/news/nepali-migrant-workers-still-face-heavy-costs-jobs-abroad).
+- There is a peer-reviewed [systematic review of the health and well-being of Nepali migrant workers in the Gulf and Malaysia](https://pmc.ncbi.nlm.nih.gov/articles/PMC7592279/) (Paudyal et al., 2020), and a [study of the need for pre-departure mental-health training](https://pmc.ncbi.nlm.nih.gov/articles/PMC7441079/) that reports around 1,000 Nepali migrant workers die abroad each year.
+
+**What Raksha changes.** It is pre-departure education that fits on a phone, which the competition's "education" and "health" themes both point at. Nepal's Foreign Employment Act already requires workers to take pre-departure training (section 27); Raksha adds the part no classroom can: it reads the worker's *own* contract, in Nepali, and says which terms break Nepal's rules, with a source for each, before any money changes hands. Debt taken on for illegal fees is the pressure the sources above link to exploitation and poor well-being, so catching an illegal fee before it is paid is where the app acts.
+
+**How impact is measured.** Every result states what it found: the number of red flags, the NPR amount the worker is asked to pay, and how much of it Nepal's policy does not allow (for the synthetic sample contract: NPR 125,000 asked, NPR 115,000 not allowed). The `/impact` page shows aggregate counts only. **What is not measured yet:** outcomes for real workers. The sample figures come from invented contracts, and the app has not been tested with workers. We say so rather than imply otherwise.
+
 ## What it does
 
 **Check a contract**
