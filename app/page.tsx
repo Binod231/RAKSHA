@@ -161,7 +161,7 @@ export default function Home() {
         <svg className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 w-full text-white/[0.06]" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
           <path fill="currentColor" d="M0 200V120L90 70 150 105 250 20 330 90 410 50 500 110 590 40 680 100 770 60 860 120 940 85 1100 140V200Z" />
         </svg>
-        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(96_165_250/0.3),transparent)]" aria-hidden="true" />
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rise">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-50">
@@ -354,7 +354,7 @@ export default function Home() {
 
       {/* Closing call to action */}
       <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-r from-blue-950 to-blue-800 px-6 py-10 text-center text-white shadow-lift sm:px-10">
-        <div className="pointer-events-none absolute -left-16 -bottom-16 -z-10 h-56 w-56 rounded-full bg-accent/25 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -left-16 -bottom-16 -z-10 h-56 w-56 rounded-full bg-[radial-gradient(closest-side,rgb(215_38_61/0.35),transparent)]" aria-hidden="true" />
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t(UI.tagline)}</h2>
         <p className="mx-auto mt-2 max-w-xl text-blue-100">
           {ne ? "साइन इन गरेर आफ्नो सम्झौता हस्ताक्षरअघि जाँच्नुहोस्।" : "Sign in and check your own contract before you sign."}
