@@ -5,18 +5,30 @@ import type { Bi } from "@/lib/types";
 type Lang = "ne" | "en";
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "ne", setLang: () => {} });
 
+function syncDocumentLanguage(lang: Lang) {
+  document.documentElement.lang = lang;
+  document.title =
+    lang === "ne"
+      ? "रक्षा · वैदेशिक रोजगार सम्झौता रक्षक"
+      : "Raksha · Contract guardian for Nepali migrant workers";
+}
+
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("ne");
   useEffect(() => {
     const saved = localStorage.getItem("raksha.lang");
+    const initialLang = saved === "en" || saved === "ne" ? saved : "ne";
+    syncDocumentLanguage(initialLang);
     // Reading localStorage must happen after mount to match the server render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved === "en" || saved === "ne") setLangState(saved);
+    if (initialLang !== "ne") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLangState(initialLang);
+    }
   }, []);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     localStorage.setItem("raksha.lang", l);
-    document.documentElement.lang = l;
+    syncDocumentLanguage(l);
   }, []);
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }

@@ -7,6 +7,7 @@ import { UI, useLang, useT } from "./lang";
 import { BuildingIcon, FileTextIcon, LanguagesIcon, ShieldAlertIcon } from "./icons";
 import { Logo } from "./logo";
 import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
+import styles from "./header.module.css";
 
 export function Header() {
   const t = useT();
@@ -40,22 +41,26 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg print:hidden">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
+      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Link href="/" aria-label="Raksha" className="rounded-lg">
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
-        <div className="flex items-center gap-1.5">
-          <nav className="hidden lg:block" aria-label="Main">
-            <LiquidGlassTabBar items={items} pathname={pathname} />
-          </nav>
+        <nav className="hidden justify-self-center lg:block" aria-label="Main">
+          <LiquidGlassTabBar items={items} pathname={pathname} />
+        </nav>
+
+        <div className="flex items-center justify-self-end gap-1.5 lg:gap-3">
           <button
+            type="button"
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
+            className={styles.languageButton}
             aria-label="Switch language"
           >
-            <LanguagesIcon className="h-4 w-4 text-blue-700" />
-            <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+            <span className={styles.languageButtonInner}>
+              <LanguagesIcon className={styles.languageButtonIcon} />
+              <span className={styles.languageButtonText}>{lang === "ne" ? "English" : "नेपाली"}</span>
+            </span>
           </button>
           {state === "in" && (
             <button
@@ -68,9 +73,11 @@ export function Header() {
           {state === "out" && (
             <Link
               href="/sign-in"
-              className="glass-button whitespace-nowrap rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-card transition-colors hover:bg-blue-800"
+              className={styles.signInButton}
             >
-              {t(UI.signIn)}
+              <span className={styles.signInButtonTop}>{t(UI.signIn)}</span>
+              <span className={styles.signInButtonBottom} aria-hidden="true" />
+              <span className={styles.signInButtonBase} aria-hidden="true" />
             </Link>
           )}
         </div>

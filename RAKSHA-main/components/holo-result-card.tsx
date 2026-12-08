@@ -163,7 +163,7 @@ export function HoloResultCard({ ne }: HoloResultCardProps) {
           <div className={`${styles.face} ${styles.back}`} aria-hidden={!showingBack}>
             <div className={`${styles.faceInner} ${styles.backInner}`}>
               <div className={styles.topline}>
-                <span>RAKSHA · SAMPLE SET</span>
+                <span>{ne ? "रक्षा · नमूना सेट" : "RAKSHA · SAMPLE SET"}</span>
                 <span>{ne ? "पहिलो संस्करण" : "1ST EDITION"}</span>
               </div>
 
