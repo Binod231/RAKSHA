@@ -177,6 +177,10 @@ Translated contracts take 17 to 35 seconds. This is a small test set built by us
 - The promise check compares only what the user types. The `/verify` questions are our reading of the Act and DoFE's pages and should be reviewed by a lawyer or a migrant-rights organisation before real-world use.
 - Please confirm with DoFE that reading its public register this way is acceptable before wide public use.
 
+## License
+
+[MIT](LICENSE). The DoFE register data is public information copied from the Department of Foreign Employment's own site, and the sample contracts are invented.
+
 ## Team
 
 Three developers from Nepal.
