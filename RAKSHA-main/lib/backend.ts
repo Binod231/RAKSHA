@@ -3,7 +3,7 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 
 let client: ReturnType<typeof createClient> | undefined;
 
-export function hasBackendConfiguration() {
+export function hasBackendConfiguration(): boolean {
   return Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY);
 }
 
