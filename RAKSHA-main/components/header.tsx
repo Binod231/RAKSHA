@@ -68,7 +68,7 @@ export function Header() {
           {state === "out" && (
             <Link
               href="/sign-in"
-              className="whitespace-nowrap rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-card transition-colors hover:bg-blue-800"
+              className="glass-button whitespace-nowrap rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-card transition-colors hover:bg-blue-800"
             >
               {t(UI.signIn)}
             </Link>

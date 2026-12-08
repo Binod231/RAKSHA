@@ -138,7 +138,7 @@ export default function Analyze() {
           {backendReady && (
             <Link
               href="/sign-in?next=/analyze"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800"
+              className="glass-button inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800"
             >
               <span>{t(UI.signIn)}</span>
               <ArrowRightIcon className="h-4 w-4" />
@@ -146,7 +146,7 @@ export default function Analyze() {
           )}
           <Link
             href="/#samples"
-            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+            className="glass-button rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50"
           >
             {t(UI.tryDemo)}
           </Link>

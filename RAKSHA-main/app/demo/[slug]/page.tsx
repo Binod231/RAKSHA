@@ -21,7 +21,7 @@ export default function DemoPage({ params }: PageProps<"/demo/[slug]">) {
       <ResultView data={demoResult(c.slug)} title={t(c.title)} sample />
       <div className="pt-2">
         <a
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
+          className="glass-button inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
           href={c.file}
           download
         >

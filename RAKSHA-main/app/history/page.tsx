@@ -42,7 +42,7 @@ export default function History() {
           {t({ ne: "इतिहास हेर्न साइन इन गर्नुहोस्।", en: "Sign in to view your saved contract checks." })}
         </p>
         <Link
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
+          className="glass-button mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
           href="/sign-in?next=/history"
         >
           <span>{t(UI.signIn)}</span>
@@ -66,7 +66,7 @@ export default function History() {
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{t(UI.history)}</h1>
         <Link
           href="/analyze"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-2xs hover:bg-blue-800"
+          className="glass-button inline-flex items-center gap-1.5 rounded-xl bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-2xs hover:bg-blue-800"
         >
           <span>{t(UI.analyze)}</span>
           <ArrowRightIcon className="h-4 w-4" />
@@ -89,7 +89,7 @@ export default function History() {
           <FileTextIcon className="mx-auto h-10 w-10 text-slate-400" />
           <p className="mt-3 text-slate-600">{t({ ne: "अहिलेसम्म कुनै नतिजा छैन।", en: "No results yet." })}</p>
           <Link
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
+            className="glass-button mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-800"
             href="/analyze"
           >
             <span>{t(UI.analyze)}</span>

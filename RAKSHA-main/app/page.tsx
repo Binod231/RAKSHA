@@ -5,6 +5,7 @@ import { DEMO_CASES } from "@/lib/demo";
 import { hasBackendConfiguration } from "@/lib/backend";
 import { UI, useLang, useT } from "@/components/lang";
 import { HoloResultCard } from "@/components/holo-result-card";
+import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import { digits } from "@/lib/format";
 import {
   AlertTriangleIcon,
@@ -225,17 +226,7 @@ export default function Home() {
             {ne ? "एआईले सम्झौताको तथ्य मात्र पढ्छ। रातो झण्डा तोक्ने काम निश्चित नियमले गर्छ, र हरेकको स्रोत देखाइन्छ।" : "The AI only reads the facts. Fixed rules decide the red flags, and each one shows its source."}
           </p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ Icon, title, body }) => (
-            <li key={title.en} className="card group p-5 transition-all hover:-translate-y-0.5 hover:shadow-lift">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-900 text-white shadow-card">
-                <Icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-lg font-bold leading-snug text-slate-950">{t(title)}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(body)}</p>
-            </li>
-          ))}
-        </ul>
+        <FeatureBookshelf features={FEATURES} ne={ne} />
       </section>
 
       {/* How it works */}
