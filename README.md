@@ -156,7 +156,7 @@ npm test            # 81 unit tests, no AWS credentials needed
 npm run build
 ```
 
-The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, and the permit scam questions. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI.
+The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, and the permit scam questions. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI. Lighthouse (mobile, home page, 8 Dec 2026): performance 97, accessibility 100, best practices 100, SEO 100.
 
 Scripts:
 
