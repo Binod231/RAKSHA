@@ -1,16 +1,18 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { backend, hasBackendConfiguration } from "@/lib/backend";
 import { UI, useLang, useT } from "./lang";
-import { LanguagesIcon } from "./icons";
+import { BuildingIcon, FileTextIcon, LanguagesIcon, ShieldAlertIcon } from "./icons";
 import { Logo } from "./logo";
+import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
 
 export function Header() {
   const t = useT();
   const { lang, setLang } = useLang();
   const pathname = usePathname();
+  const router = useRouter();
   const backendReady = hasBackendConfiguration();
   const [state, setState] = useState<"checking" | "out" | "in">(backendReady ? "checking" : "out");
 
@@ -26,16 +28,15 @@ export function Header() {
   async function signOut() {
     await backend().auth.signOut();
     window.dispatchEvent(new Event("raksha-auth"));
-    window.location.href = "/";
+    router.push("/");
   }
 
   const items = [
-    { href: "/analyze", label: t(UI.analyze) },
-    { href: "/agencies", label: lang === "ne" ? "एजेन्सी जाँच" : "Agencies" },
-    { href: "/verify", label: lang === "ne" ? "परमिट जाँच" : "Permit check" },
-    ...(state === "in" ? [{ href: "/history", label: t(UI.history) }] : []),
+    { href: "/analyze", label: t(UI.analyze), Icon: FileTextIcon },
+    { href: "/agencies", label: lang === "ne" ? "एजेन्सी जाँच" : "Agencies", Icon: BuildingIcon },
+    { href: "/verify", label: lang === "ne" ? "परमिट जाँच" : "Permit check", Icon: ShieldAlertIcon },
+    ...(state === "in" ? [{ href: "/history", label: t(UI.history), Icon: FileTextIcon }] : []),
   ];
-  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg print:hidden">
@@ -44,21 +45,10 @@ export function Header() {
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
-        <nav className="flex items-center gap-1.5" aria-label="Main">
-          <div className="hidden items-center gap-0.5 md:flex">
-            {items.map((i) => (
-              <Link
-                key={i.href}
-                href={i.href}
-                aria-current={isActive(i.href) ? "page" : undefined}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                  isActive(i.href) ? "bg-blue-50 text-blue-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                }`}
-              >
-                {i.label}
-              </Link>
-            ))}
-          </div>
+        <div className="flex items-center gap-1.5">
+          <nav className="hidden lg:block" aria-label="Main">
+            <LiquidGlassTabBar items={items} pathname={pathname} />
+          </nav>
           <button
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
@@ -83,26 +73,15 @@ export function Header() {
               {t(UI.signIn)}
             </Link>
           )}
-        </nav>
+        </div>
       </div>
 
       {/* Phones: the main links as a scrollable row, so nothing is hidden. */}
-      <nav aria-label="Sections" className="border-t border-slate-100 md:hidden">
-        <div className="mx-auto flex max-w-5xl gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
-          {items.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              aria-current={isActive(i.href) ? "page" : undefined}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                isActive(i.href) ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              {i.label}
-            </Link>
-          ))}
+      <nav aria-label="Main" className="border-t border-slate-100 lg:hidden">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
+          <LiquidGlassTabBar items={items} pathname={pathname} className="min-w-0 flex-1" />
           {state === "in" && (
-            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-1.5 text-sm font-semibold text-slate-700 sm:hidden">
+            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-700 sm:hidden">
               {t(UI.signOut)}
             </button>
           )}

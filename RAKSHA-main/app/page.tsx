@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DEMO_CASES } from "@/lib/demo";
 import { hasBackendConfiguration } from "@/lib/backend";
 import { UI, useLang, useT } from "@/components/lang";
+import { HoloResultCard } from "@/components/holo-result-card";
 import { digits } from "@/lib/format";
 import {
   AlertTriangleIcon,
@@ -102,46 +103,6 @@ const VERDICT_STYLE = {
   good: { bar: "bg-emerald-600", pill: "bg-emerald-50 text-emerald-800 ring-emerald-200", Icon: CheckCircleIcon, label: { ne: "रातो झण्डा भेटिएन", en: "No red flags" } },
 } as const;
 
-/** A small, static picture of what a result looks like. It uses the numbers of the synthetic sample contract. */
-function ResultPreview({ ne }: { ne: boolean }) {
-  const flags: { sev: "high" | "med"; text: Bi; src: string }[] = [
-    { sev: "high", text: { ne: "पासपोर्ट कम्पनीले राख्ने", en: "The company keeps your passport" }, src: "ILO" },
-    { sev: "high", text: { ne: "सेवा शुल्क रु ८५,००० (सीमा रु १०,०००)", en: "Service charge NPR 85,000 (limit NPR 10,000)" }, src: "s. 24, 53" },
-    { sev: "med", text: { ne: "तलबबाट कटौती हुने", en: "Deductions from your salary" }, src: "s. 25" },
-  ];
-  return (
-    <div className="rise-2 relative mx-auto w-full max-w-sm rounded-2xl bg-white p-4 text-slate-900 shadow-lift ring-1 ring-black/5" aria-hidden="true">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        <span>{ne ? "नमूना नतिजा" : "Sample result"}</span>
-        <span>{ne ? "काल्पनिक सम्झौता" : "Synthetic contract"}</span>
-      </div>
-      <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-red-700 px-4 py-3 text-white">
-        <XCircleIcon className="h-8 w-8 shrink-0" />
-        <div>
-          <p className="text-lg font-extrabold leading-tight">{ne ? "हस्ताक्षर नगर्नुहोस्" : "Do not sign"}</p>
-          <p className="text-xs text-red-100">{ne ? "१४ वटा रातो झण्डा भेटियो" : "14 red flags found"}</p>
-        </div>
-      </div>
-      <ul className="mt-3 space-y-2">
-        {flags.map((f, i) => (
-          <li key={i} className={`rounded-lg border-l-4 px-3 py-2 ${f.sev === "high" ? "border-red-600 bg-red-50" : "border-amber-500 bg-amber-50"}`}>
-            <p className="text-sm font-semibold leading-snug">{ne ? f.text.ne : f.text.en}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              {ne ? "स्रोत" : "Source"}: {f.src}
-            </p>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-        <p className="font-semibold text-slate-800">{ne ? "तपाईंले तिर्नुपर्ने: रु १,२५,०००" : "You are asked to pay: NPR 125,000"}</p>
-        <p className="text-xs font-semibold text-red-700">
-          {ne ? "कम्तीमा रु १,१५,००० तिर्नु पर्दैन" : "At least NPR 115,000 should not be charged to you"}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   const t = useT();
   const { lang } = useLang();
@@ -208,7 +169,7 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <ResultPreview ne={ne} />
+          <HoloResultCard ne={ne} />
         </div>
       </section>
 
