@@ -59,7 +59,8 @@ export async function POST(req: Request) {
               ? await applyProviders(guard(await orientationCentres(deadline), 100, "orientation centres"))
               : part === "insurance"
                 ? await applyProviders(guard(await insurers(deadline), 10, "insurers"))
-                : await applyProviders(guard(await medicalBatch(batch, deadline), 1, "medical centres"));
+                : // 0 rows is a valid answer: some batches are digit queries that match no name
+                  await applyProviders(await medicalBatch(batch, deadline));
         out = { ok: true, part: label, ...result, seconds: Math.round((Date.now() - started) / 100) / 10 };
       } catch (e) {
         const message = e instanceof Error ? e.message : "failed";
