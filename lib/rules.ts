@@ -1,7 +1,8 @@
 import { isNpr } from "./currency";
 import { digits } from "./format";
 import { SERVICE_CHARGE_CAP_NPR, SOURCES } from "./sources";
-import { FREE_VISA_COUNTRIES, type AgencyCheck, type Bi, type Extraction, type Flag, type Promise_, type Verdict } from "./types";
+import { FREE_VISA_COUNTRIES } from "./countries";
+import type { AgencyCheck, Bi, Extraction, Flag, Promise_, Verdict } from "./types";
 
 const D = (n: number | string) => digits(n, "ne");
 

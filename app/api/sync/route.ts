@@ -1,5 +1,4 @@
 import { timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
 import { allAgencies, insurers, medicalBatch, MEDICAL_BATCHES, orientationCentres } from "@/lib/dofe";
 import { adminClient } from "@/lib/server";
 import { applyAgencies, applyProviders } from "@/lib/syncdb";

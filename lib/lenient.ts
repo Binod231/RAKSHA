@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COUNTRIES } from "./types";
+import { COUNTRIES } from "./countries";
 
 /**
  * Tolerant parsing of what the model returns. The strict schema in types.ts is what the model is TOLD to produce;

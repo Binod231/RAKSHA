@@ -4,19 +4,9 @@ import { z } from "zod";
 export type Bi = { ne: string; en: string };
 export const BiSchema = z.object({ ne: z.string(), en: z.string() });
 
-export const COUNTRIES = [
-  "Malaysia",
-  "Qatar",
-  "Saudi Arabia",
-  "UAE",
-  "Kuwait",
-  "Bahrain",
-  "Oman",
-  "Other",
-  "Unknown",
-] as const;
-/** The seven destinations covered by Nepal's free-visa free-ticket policy (July 2015). */
-export const FREE_VISA_COUNTRIES = COUNTRIES.slice(0, 7);
+import { COUNTRIES, FREE_VISA_COUNTRIES } from "./countries";
+
+export { COUNTRIES, FREE_VISA_COUNTRIES };
 
 const Tri = z.enum(["yes", "no", "unclear"]);
 const FeeCategory = z.enum([

@@ -110,7 +110,7 @@ function ResultPreview({ ne }: { ne: boolean }) {
   ];
   return (
     <div className="rise-2 relative mx-auto w-full max-w-sm rounded-2xl bg-white p-4 text-slate-900 shadow-lift ring-1 ring-black/5" aria-hidden="true">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-600">
         <span>{ne ? "नमूना नतिजा" : "Sample result"}</span>
         <span>{ne ? "काल्पनिक सम्झौता" : "Synthetic contract"}</span>
       </div>
@@ -125,7 +125,7 @@ function ResultPreview({ ne }: { ne: boolean }) {
         {flags.map((f, i) => (
           <li key={i} className={`rounded-lg border-l-4 px-3 py-2 ${f.sev === "high" ? "border-red-600 bg-red-50" : "border-amber-500 bg-amber-50"}`}>
             <p className="text-sm font-semibold leading-snug">{ne ? f.text.ne : f.text.en}</p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-slate-700">
               {ne ? "स्रोत" : "Source"}: {f.src}
             </p>
           </li>

@@ -20,7 +20,7 @@ export function buildResult(
     terms,
     flags,
     questions: buildQuestions(flags),
-    complaint: buildComplaint(terms, flags, agency),
+    complaint: buildComplaint(terms, flags),
     agency,
     promise,
     seconds,

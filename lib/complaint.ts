@@ -1,4 +1,4 @@
-import type { AgencyCheck, Complaint, Extraction, Flag, Office } from "./types";
+import type { Complaint, Extraction, Flag, Office } from "./types";
 
 /**
  * Offices a worker can contact. Contact details are copied from DoFE's own contact page
@@ -39,7 +39,7 @@ export const OFFICES: Office[] = [
   },
 ];
 
-export function buildComplaint(t: Extraction, flags: Flag[], agency: AgencyCheck): Complaint {
+export function buildComplaint(t: Extraction, flags: Flag[]): Complaint {
   const agencyName = t.agency_name ?? "[agency name]";
   const country = t.destination_country === "Unknown" ? "[country]" : t.destination_country;
   const issues = flags.filter((f) => f.severity !== "low");

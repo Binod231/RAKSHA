@@ -1,6 +1,7 @@
 import { isNpr } from "./currency";
 import { SERVICE_CHARGE_CAP_NPR } from "./sources";
-import { FREE_VISA_COUNTRIES, type Extraction } from "./types";
+import { FREE_VISA_COUNTRIES } from "./countries";
+import type { Extraction } from "./types";
 
 
 export type MoneyView = {

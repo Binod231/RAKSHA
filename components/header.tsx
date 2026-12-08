@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { backend } from "@/lib/backend";
 import { UI, useLang, useT } from "./lang";
 import { LanguagesIcon } from "./icons";
 import { Logo } from "./logo";
@@ -14,14 +13,23 @@ export function Header() {
   const [state, setState] = useState<"checking" | "out" | "in">("checking");
 
   useEffect(() => {
-    const b = backend();
-    b.auth.getSession().then(({ data }) => setState(data?.session?.user ? "in" : "out"));
-    const onChange = () => b.auth.getSession().then(({ data }) => setState(data?.session?.user ? "in" : "out"));
-    window.addEventListener("raksha-auth", onChange);
-    return () => window.removeEventListener("raksha-auth", onChange);
+    let cancelled = false;
+    const refresh = async () => {
+      // The login client is large, so it is loaded after the page is shown rather than with it.
+      const { backend } = await import("@/lib/backend");
+      const { data } = await backend().auth.getSession();
+      if (!cancelled) setState(data?.session?.user ? "in" : "out");
+    };
+    refresh();
+    window.addEventListener("raksha-auth", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("raksha-auth", refresh);
+    };
   }, []);
 
   async function signOut() {
+    const { backend } = await import("@/lib/backend");
     await backend().auth.signOut();
     window.dispatchEvent(new Event("raksha-auth"));
     window.location.href = "/";
@@ -38,7 +46,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg print:hidden">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
-        <Link href="/" aria-label="Raksha" className="rounded-lg">
+        <Link href="/" className="rounded-lg">
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
@@ -60,7 +68,7 @@ export function Header() {
           <button
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
-            aria-label="Switch language"
+            aria-label={lang === "ne" ? "भाषा बदल्नुहोस्: English" : "Switch language: नेपाली"}
           >
             <LanguagesIcon className="h-4 w-4 text-blue-700" />
             <span>{lang === "ne" ? "English" : "नेपाली"}</span>
