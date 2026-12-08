@@ -1,0 +1,58 @@
+name: Sync DoFE register
+
+# Refreshes Raksha's copy of the Department of Foreign Employment register every 6 hours.
+# Amplify Gen 3 has no built-in scheduler, so this job calls a protected endpoint on the app.
+# Needs the repository secret SYNC_SECRET (same value as the Amplify secret SYNC_SECRET).
+#
+# DoFE's own site is slow and uneven (a query can take 0.1 s or 20 s), so the work is split into small steps.
+# Each step is retried, and its result is read from the response body ({"ok": true|false}), because the
+# endpoint streams its answer and always returns HTTP 200 once it has started.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE: https://raksha.amplify.app/api/sync
+      SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+    steps:
+      - name: Sync the DoFE register in steps
+        run: |
+          set -u
+          failed=()
+
+          step() {
+            local query="$1"
+            local attempt out
+            for attempt in 1 2 3 4; do
+              out=$(curl -sS --max-time 90 -X POST -H "x-sync-secret: ${SYNC_SECRET}" "${BASE}?${query}" || true)
+              if echo "$out" | grep -q '"ok":true'; then
+                echo "ok    ${query}: $(echo "$out" | tr -d '\n' | cut -c1-160)"
+                return 0
+              fi
+              echo "retry ${query} (attempt ${attempt}): $(echo "$out" | tr -d '\n' | cut -c1-200)"
+              sleep $((attempt * 15))
+            done
+            failed+=("${query}")
+            return 1
+          }
+
+          step "part=agencies" || true
+          step "part=orientation" || true
+          step "part=insurance" || true
+          # 8 batches: keep in step with MEDICAL_BATCHES in lib/dofe.ts
+          for b in 0 1 2 3 4 5 6 7; do
+            step "part=medical&batch=${b}" || true
+          done
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Steps that still failed after 4 attempts: ${failed[*]}"
+            exit 1
+          fi
+          echo "All steps finished."
