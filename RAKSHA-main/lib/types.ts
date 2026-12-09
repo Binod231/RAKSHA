@@ -89,10 +89,47 @@ export type Reading = {
   /** fields on which the two readers disagreed (the riskier reading was kept) */
   disagreements: string[];
 };
+export type FeeCategory = "service_charge" | "visa" | "air_ticket" | "medical" | "training" | "insurance_or_welfare" | "deposit" | "other";
+export type MoneyItem = {
+  description: string;
+  amount: number | null;
+  currency: string | null;
+  category: FeeCategory;
+  per: "month" | "once" | "unclear";
+  months: number | null;
+};
+export type KeyTerm = { label: Bi; value: Bi; quote?: string | null };
+export type Extraction = {
+  document_kind: "contract" | "labour_permit_or_visa" | "other";
+  is_employment_document: boolean;
+  document_language: string;
+  clauses: { wage: string | null; hours: string | null; housing: string | null; fees_paid_by_worker: string | null; deductions: string | null; passport: string | null; return_ticket: string | null; termination: string | null; duration: string | null };
+  destination_country: (typeof COUNTRIES)[number];
+  employer_name: string | null;
+  agency_name: string | null;
+  agency_licence_no: string | null;
+  job_title: string | null;
+  monthly_wage: { amount: number | null; currency: string | null };
+  hours_per_day: number | null;
+  days_per_week: number | null;
+  overtime_paid: "yes" | "no" | "unclear";
+  housing: "provided" | "not_provided" | "unclear";
+  food: "provided" | "not_provided" | "unclear";
+  contract_months: number | null;
+  deductions: MoneyItem[];
+  worker_fees: MoneyItem[];
+  passport_held_by_employer: "yes" | "no" | "unclear";
+  return_ticket_paid_by: "employer" | "worker" | "unclear";
+  employer_can_terminate_without_notice: "yes" | "no" | "unclear";
+  worker_penalty_for_quitting: "yes" | "no" | "unclear";
+  summary: Bi;
+  key_terms: KeyTerm[];
+  reading?: Reading;
+};
+
 /** The same schema without the long bilingual explanation. Used for documents read through translation. */
 export const FactsSchema = ExtractionSchema.omit({ summary: true, key_terms: true });
-export type Facts = z.infer<typeof FactsSchema>;
-export type Extraction = z.infer<typeof ExtractionSchema> & { reading?: Reading };
+export type Facts = Omit<Extraction, "summary" | "key_terms" | "reading">;
 
 export type Severity = "high" | "medium" | "low";
 export type Flag = {

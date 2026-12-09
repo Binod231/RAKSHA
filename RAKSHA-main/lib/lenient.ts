@@ -29,14 +29,14 @@ const toText = (v: unknown): string | null => {
 
 const num = z.preprocess(toNumber, z.number().nullable()).catch(null);
 const text = z.preprocess(toText, z.string().nullable()).catch(null);
-const str = (fallback: string) => z.preprocess((v) => toText(v) ?? fallback, z.string()).catch(fallback);
+const str = (fallback: string) => z.preprocess((v: unknown) => toText(v) ?? fallback, z.string()).catch(fallback);
 
 const norm = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().replace(/[\s-]+/g, "_") : v);
 
 /** An enum that accepts different case or spacing and maps anything else to a chosen fallback. */
 function oneOf<T extends [string, ...string[]]>(values: T, fallback: T[number], aliases: Record<string, T[number]> = {}) {
   return z
-    .preprocess((v) => {
+    .preprocess((v: unknown) => {
       if (v === true) return aliases["true"];
       if (v === false) return aliases["false"];
       const n = norm(v);
@@ -97,11 +97,11 @@ const Money = z
   .catch({ description: "", amount: null, currency: null, category: "other", per: "unclear", months: null });
 
 const list = <T extends z.ZodType>(item: T) =>
-  z.preprocess((v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []), z.array(item)).catch([]);
+  z.preprocess((v: unknown) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []), z.array(item)).catch([]);
 
 const bi = z
   .preprocess(
-    (v) => (typeof v === "string" ? { ne: v, en: v } : v),
+    (v: unknown) => (typeof v === "string" ? { ne: v, en: v } : v),
     z.object({ ne: str(""), en: str("") }),
   )
   .catch({ ne: "", en: "" });
@@ -115,7 +115,7 @@ const provided = oneOf(["provided", "not_provided", "unclear"], "unclear", { yes
 /** Tolerant version of ExtractionSchema. Never throws on an object. summary and key_terms may come back empty. */
 export const LenientExtraction = z.object({
   document_kind: oneOf(["contract", "labour_permit_or_visa", "other"], "contract", { permit: "labour_permit_or_visa", visa: "labour_permit_or_visa", work_permit: "labour_permit_or_visa", labor_permit: "labour_permit_or_visa" }),
-  is_employment_document: z.preprocess((v) => (typeof v === "string" ? !/^(false|no)$/i.test(v.trim()) : v), z.boolean()).catch(true),
+  is_employment_document: z.preprocess((v: unknown) => (typeof v === "string" ? !/^(false|no)$/i.test(v.trim()) : v), z.boolean()).catch(true),
   document_language: str("unknown"),
   clauses,
   destination_country: z.preprocess(pickCountry, z.enum(COUNTRIES)).catch("Unknown"),
