@@ -29,10 +29,12 @@ export function Footer() {
     </div>
   );
   return (
-    <footer className="mt-12 bg-[#081f3f] text-blue-100 print:hidden">
-      <div className="bg-[#0a2347]">
+    <footer className="relative isolate mt-12 overflow-hidden border-t border-white/10 bg-[#081f3f] text-blue-100 print:hidden">
+      {/* The Himal and temples are drawn inside the footer, behind the links, faint enough to keep the text readable. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 opacity-35">
         <FooterSkylineArt />
       </div>
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#081f3f] via-[#081f3f]/70 to-transparent" aria-hidden="true" />
       <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 space-y-3 md:col-span-1">
           <Logo tone="light" sub={ne ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
