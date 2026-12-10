@@ -41,19 +41,14 @@ const SLOTS: Record<"west" | "east", [number, number][]> = {
     [126, 264],
     [126, 288],
     [126, 312],
-    [252, 268],
-    [252, 292],
-    [252, 316],
   ],
   east: [
     [510, 34],
     [510, 58],
     [510, 82],
-    [510, 106],
-    [510, 130],
   ],
 };
-const MAX_DESTINATIONS = 8;
+const MAX_DESTINATIONS = 8; // at most 5 to the west and 3 to the east, one tidy column each
 const TOUR_MS = 3000;
 const IDLE_MS = 4000;
 const EMPTY = "#16396a";
@@ -660,7 +655,7 @@ export function MigrationMap() {
           <div className="pointer-events-none absolute inset-0 hidden sm:block">
             <p
               className="absolute whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-300"
-              style={{ left: `${(SLOTS.east[0][0] / MAP_SIZE.width) * 100}%`, top: `${((SLOTS.east[0][1] - 20) / MAP_SIZE.height) * 100}%`, transform: "translate(8px, -50%)" }}
+              style={{ right: "1.5%", top: `${((SLOTS.east[0][1] - 20) / MAP_SIZE.height) * 100}%`, transform: "translateY(-50%)" }}
             >
               {ne ? "प्रमुख गन्तव्य · सम्पूर्ण नेपाल" : "Top destinations · all of Nepal"}
             </p>
