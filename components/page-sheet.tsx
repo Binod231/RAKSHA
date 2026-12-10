@@ -9,6 +9,10 @@ import type { ReactNode } from "react";
 export function PageSheet({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (pathname === "/") return <>{children}</>;
-  return <div className="rounded-3xl bg-paper p-4 shadow-lift ring-1 ring-black/5 sm:p-8 print:p-0 print:shadow-none print:ring-0">{children}</div>;
+  return (
+    <div className="night">
+      <div className="rounded-3xl bg-paper p-4 shadow-lift ring-1 ring-white/10 sm:p-8 print:p-0 print:shadow-none print:ring-0">{children}</div>
+    </div>
+  );
 }
 

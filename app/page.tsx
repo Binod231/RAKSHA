@@ -171,7 +171,7 @@ export default function Home() {
 
       {/* The story band runs edge to edge under the hero; the sections below sit on its night-blue ground. */}
       <NepalSkyline className="relative left-1/2 -mt-24 w-screen -translate-x-1/2 sm:-mt-40" />
-      <div className="space-y-16 pb-4 sm:space-y-20">
+      <div className="night space-y-16 pb-4 sm:space-y-20">
       {/* Why it matters */}
       <section className="card grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
         <div className="flex items-baseline gap-2 sm:flex-col sm:items-start sm:gap-0">
