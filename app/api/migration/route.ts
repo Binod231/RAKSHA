@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { defaultPeriod, type DistrictCount, type Period } from "@/lib/migration";
+import type { CountryCount } from "@/lib/destinations";
 import { hasPublicBackendConfiguration, publicClient } from "@/lib/server";
 
 // Labour approvals by district for the home-page map. Public figures only, from DoFE and the Ministry of Labour.
@@ -10,7 +11,7 @@ const cache = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
-  if (!hasPublicBackendConfiguration()) return NextResponse.json({ periods: [], period: null, districts: [], sources: [] });
+  if (!hasPublicBackendConfiguration()) return NextResponse.json({ periods: [], period: null, districts: [], countries: [], sources: [] });
   const db = publicClient();
   const { data: rows, error } = await db
     .from("migration_periods")
@@ -23,10 +24,14 @@ export async function GET(req: Request) {
   }
   const want = sp.get("period");
   const period = (want && periods.find((p) => p.key === want)) || defaultPeriod(periods);
-  if (!period) return NextResponse.json({ periods, period: null, districts: [] }, { headers: cache });
-  const { data } = await db
-    .from("migration_districts")
-    .select("district, new_male, new_female, new_total, all_male, all_female, all_total")
-    .eq("period_key", period.key);
-  return NextResponse.json({ periods, period: period.key, districts: (data ?? []) as DistrictCount[] }, { headers: cache });
+  if (!period) return NextResponse.json({ periods, period: null, districts: [], countries: [] }, { headers: cache });
+  const cols = "new_male, new_female, new_total, all_male, all_female, all_total";
+  const [{ data }, { data: countries }] = await Promise.all([
+    db.from("migration_districts").select(`district, ${cols}`).eq("period_key", period.key),
+    db.from("migration_countries").select(`country, name_en, ${cols}`).eq("period_key", period.key).order("all_total", { ascending: false }),
+  ]);
+  return NextResponse.json(
+    { periods, period: period.key, districts: (data ?? []) as DistrictCount[], countries: (countries ?? []) as CountryCount[] },
+    { headers: cache },
+  );
 }

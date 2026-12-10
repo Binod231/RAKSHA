@@ -6,7 +6,9 @@ and sends it to Raksha. Run by .github/workflows/sync-migration.yml once a day; 
   python3 scripts/migration/fetch-dofe.py                 # check and send (needs APP and SYNC_SECRET)
   python3 scripts/migration/fetch-dofe.py --parse x.pdf   # print what one report would send, send nothing
 
-A report is sent only when the table has all 77 districts and its rows add up to the report's own Total row.
+A report is sent only when the district table has all 77 districts and its rows add up to the report's own Total row.
+The country table (destinations) is read the same way and must add up to the same total; the app merges DoFE's
+duplicate spellings (for example "Cambodia" and "Combodia") into one country.
 Older reports are scanned images with no text; they are skipped, never guessed.
 Needs pdftotext (poppler-utils). Uses only the Python standard library.
 """
@@ -87,7 +89,50 @@ def parse_report(pdf_path, source_url=""):
             "total_new": want_new,
         },
         "districts": sorted(rows.values(), key=lambda r: r["district"]),
+        "countries": parse_countries(text, want_all, want_new),
     }
+
+
+
+def parse_countries(text, want_all, want_new):
+    """Rows of the country-wise table. Long names wrap: the name is on one line and its numbers on the next."""
+    head = re.search(r"Countrywise Labour Approval for\s+[A-Za-z]+\s+\d{4}", text)
+    if not head:
+        return None
+    body = text[head.end():]
+    stop = re.search(r"^\s*Total\s+((?:\d+\s+){20}\d+)\s*$", body, re.M)
+    if not stop:
+        raise ValueError("country table has no Total row")
+    # DoFE's PDF text puts long names on two lines and sometimes glues the first number to the name
+    # ("United Kingdom0", "BOSNIA AND 0HERZEGOVINA"). So each row is read as a block from its serial number to the
+    # next one: the name is its words, the counts are its 21 numbers in order. The totals check below catches errors.
+    page_header = re.compile(r"Male|Recruiting|Government of Nepal|Ministry of|Department of|^\s*Kathmandu\s*$|Report on|Countrywise")
+    blocks = []
+    for line in body[: stop.start()].split("\n"):
+        if not line.strip() or page_header.search(line):
+            continue
+        sn = re.match(r"^\s*(\d+)\s*[A-Za-z(]", line)
+        if sn and int(sn.group(1)) == len(blocks) + 1:  # a new row starts only at the next serial number
+            blocks.append(line)
+        elif blocks:
+            blocks[-1] += " " + line
+    rows = []
+    for block in blocks:
+        spaced = re.sub(r"(?<=[A-Za-z),])(?=\d)|(?<=\d)(?=[A-Za-z(])", " ", block)
+        tokens = spaced.split()[1:]
+        nums = [int(x) for x in tokens if x.isdigit()]
+        name = " ".join(x for x in tokens if not x.isdigit())
+        if len(nums) != 21:
+            raise ValueError(f"country row {name!r} has {len(nums)} numbers, expected 21")
+        n = nums
+        rows.append({"name": name, "all_male": n[15], "all_female": n[16], "all_total": n[17],
+                     "new_male": n[15] - n[9], "new_female": n[16] - n[10], "new_total": n[17] - n[11]})
+    t = [int(x) for x in stop.group(1).split()]
+    got_all = sum(r["all_total"] for r in rows)
+    got_new = sum(r["new_total"] for r in rows)
+    if t[17] != want_all or got_all != want_all or got_new != want_new:
+        raise ValueError(f"country rows add up to {got_all}/{got_new}; the district table says {want_all}/{want_new}")
+    return rows
 
 
 def report_pdfs():

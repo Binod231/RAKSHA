@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { DISTRICTS, districtId, PROVINCES } from "../lib/districts";
 import { byProvince, defaultPeriod, ranks, SyncPayload, type Period } from "../lib/migration";
 import { centroid } from "../lib/geo";
+import { destinationOf, mergeCountries } from "../lib/destinations";
 import { DISTRICT_PATHS, PROVINCE_PATHS } from "../lib/nepal-map";
 
 // The real Asoj 2083 table as scripts/migration/fetch-dofe.py reads it from DoFE's monthly report.
@@ -87,5 +88,35 @@ describe("map centre points", () => {
       const [x0, y0, x1, y1] = DISTRICT_PATHS[d.id].box;
       assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, d.id);
     }
+  });
+});
+
+describe("destination countries", () => {
+  it("merges DoFE's duplicate spellings and keeps the national total", () => {
+    const p = asoj();
+    const merged = mergeCountries(p.countries);
+    assert.ok(merged.length < p.countries.length);
+    assert.equal(merged.reduce((s, c) => s + c.all_total, 0), 73765);
+    assert.equal(merged.filter((c) => c.country === "cambodia").length, 1);
+    assert.equal(merged[0].country, "uae");
+  });
+  it("maps the names DoFE uses to one country", () => {
+    assert.equal(destinationOf("Republic of Korea").id, "south-korea");
+    assert.equal(destinationOf("Combodia").id, destinationOf("Cambodia").id);
+    assert.equal(destinationOf("Slovakia(Republic of Slovak)").id, "slovakia");
+    assert.equal(destinationOf("REPUBLIC OF SEYCHELLES").id, "seychelles");
+    assert.equal(destinationOf("UAE").side, "west");
+    assert.equal(destinationOf("Malaysia").side, "east");
+  });
+  it("keeps an unknown country under a readable name and does not draw it", () => {
+    const d = destinationOf("FRENCH POLYNESIA");
+    assert.equal(d.en, "French Polynesia");
+    assert.equal(d.side, null);
+  });
+  it("refuses countries that do not add up to the report total", () => {
+    const p = asoj();
+    p.countries[0].all_total += 1;
+    p.countries[0].all_male += 1;
+    assert.equal(SyncPayload.safeParse(p).success, false);
   });
 });

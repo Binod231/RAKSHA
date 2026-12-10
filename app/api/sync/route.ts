@@ -3,6 +3,7 @@ import { allAgencies, insurers, medicalBatch, MEDICAL_BATCHES, orientationCentre
 import { adminClient } from "@/lib/server";
 import { applyAgencies, applyProviders } from "@/lib/syncdb";
 import { SyncPayload } from "@/lib/migration";
+import { mergeCountries } from "@/lib/destinations";
 
 // Refreshes our copy of DoFE's register. Called on a schedule by GitHub Actions (.github/workflows/sync-dofe.yml)
 // with a shared secret, in small steps:  ?part=agencies | orientation | insurance | medical&batch=0..N-1
@@ -88,7 +89,7 @@ async function storeMigration(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = SyncPayload.safeParse(body);
   if (!parsed.success) return json({ ok: false, error: parsed.error.issues.map((i) => i.message).slice(0, 5) }, 400);
-  const { period, districts } = parsed.data;
+  const { period, districts, countries } = parsed.data;
   const db = adminClient();
   const { error: e1 } = await db.from("migration_periods").upsert({ ...period, fetched_at: new Date().toISOString() }, { onConflict: "key" });
   if (e1) return json({ ok: false, error: "could not store the period" }, 500);
@@ -96,6 +97,12 @@ async function storeMigration(req: Request) {
     .from("migration_districts")
     .upsert(districts.map((d) => ({ period_key: period.key, ...d })), { onConflict: "period_key,district" });
   if (e2) return json({ ok: false, error: "could not store the districts" }, 500);
+  if (countries) {
+    // replace, not merge: a corrected report must not leave an old country row behind
+    await db.from("migration_countries").delete().eq("period_key", period.key);
+    const { error: e3 } = await db.from("migration_countries").insert(mergeCountries(countries).map((c) => ({ period_key: period.key, ...c })));
+    if (e3) return json({ ok: false, error: "could not store the countries" }, 500);
+  }
   await db.from("sync_runs").insert({ finished_at: new Date().toISOString(), ok: true, summary: { part: "migration", period: period.key, total_all: period.total_all } });
   return json({ ok: true, part: "migration", period: period.key, districts: districts.length, total_all: period.total_all });
 }

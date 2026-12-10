@@ -60,6 +60,22 @@ export const SyncPayload = z
         }),
       )
       .length(DISTRICTS.length),
+    /** Destination countries as DoFE prints them, before duplicate spellings are merged. Older payloads have none. */
+    countries: z
+      .array(
+        z.object({
+          name: z.string().min(1).max(80),
+          new_male: count,
+          new_female: count,
+          new_total: count,
+          all_male: count,
+          all_female: count,
+          all_total: count,
+        }),
+      )
+      .min(1)
+      .max(250)
+      .optional(),
   })
   .superRefine((p, ctx) => {
     const ids = new Set(p.districts.map((d) => d.district));
@@ -69,6 +85,16 @@ export const SyncPayload = z
       if (d.new_male + d.new_female !== d.new_total || d.all_male + d.all_female !== d.all_total)
         ctx.addIssue({ code: "custom", message: `${d.district}: men and women do not add up to the total` });
       if (d.new_total > d.all_total) ctx.addIssue({ code: "custom", message: `${d.district}: new is larger than all` });
+    }
+    for (const c of p.countries ?? []) {
+      if (c.new_male + c.new_female !== c.new_total || c.all_male + c.all_female !== c.all_total)
+        ctx.addIssue({ code: "custom", message: `${c.name}: men and women do not add up to the total` });
+    }
+    if (p.countries) {
+      const cAll = p.countries.reduce((s, c) => s + c.all_total, 0);
+      const cNew = p.countries.reduce((s, c) => s + c.new_total, 0);
+      if (cAll !== p.period.total_all || cNew !== p.period.total_new)
+        ctx.addIssue({ code: "custom", message: `countries add up to ${cNew}/${cAll}, the report says ${p.period.total_new}/${p.period.total_all}` });
     }
     const sumNew = p.districts.reduce((s, d) => s + d.new_total, 0);
     const sumAll = p.districts.reduce((s, d) => s + d.all_total, 0);
