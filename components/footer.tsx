@@ -28,7 +28,7 @@ export function Footer() {
     </div>
   );
   return (
-    <footer className="mt-8 bg-blue-950 text-blue-100 print:hidden">
+    <footer className="bg-[#081f3f] text-blue-100 print:hidden">
       <div className="h-1 bg-gradient-to-r from-accent via-accent to-blue-700" aria-hidden="true" />
       <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 space-y-3 md:col-span-1">

@@ -1,4 +1,6 @@
 import { DisplayProvider } from "@/components/display";
+import { NepalScene } from "@/components/nepal-scene";
+import { PageSheet } from "@/components/page-sheet";
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e2d58",
+  themeColor: "#081f3f",
   width: "device-width",
   initialScale: 1,
 };
@@ -37,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ne" translate="no" suppressHydrationWarning className={`${geist.variable} ${devanagari.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col text-slate-900">
+        <NepalScene />
         <LangProvider>
           <DisplayProvider>
           <a
@@ -46,8 +49,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <Header />
-          <main id="content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
-            {children}
+          <main id="content" className="mx-auto w-full max-w-5xl flex-1 px-3 pb-64 pt-6 sm:px-4 sm:pb-80 sm:pt-8 print:pb-0">
+            <PageSheet>{children}</PageSheet>
           </main>
           <Footer />
           </DisplayProvider>

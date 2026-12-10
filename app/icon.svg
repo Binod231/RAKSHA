@@ -4,7 +4,10 @@
     <clipPath id="rs"><path d="M32 2.5C39 6.3 48 8.6 58 9v21.5c0 15.6-10.6 26.8-26 32.5C16.6 57.3 6 46.1 6 30.5V9c10-.4 19-2.7 26-6.5z"/></clipPath>
   </defs>
   <path d="M32 2.5C39 6.3 48 8.6 58 9v21.5c0 15.6-10.6 26.8-26 32.5C16.6 57.3 6 46.1 6 30.5V9c10-.4 19-2.7 26-6.5z" fill="url(#rk)"/>
-  <g clip-path="url(#rs)"><path d="M0 0H64V12.4C54 11.8 40 9.2 32 4.6 24 9.2 10 11.8 0 12.4z" fill="#d7263d"/></g>
-  
-  <path d="M19.5 35 28.5 44 45 25" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g clip-path="url(#rs)">
+    <path d="M0 52 L16 38 L24 45 L36 33 L64 54 V64 H0Z" fill="#5a8fd3"/>
+    <path d="M0 0H64V12.4C54 11.8 40 9.2 32 4.6 24 9.2 10 11.8 0 12.4z" fill="#d7263d"/>
+  </g>
+  <path d="M20 16 H38 L44 22 V46 H20 Z" fill="#ffffff"/>
+  <path d="M24.5 31 L30 36.5 L39.5 26" fill="none" stroke="#0a2a57" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

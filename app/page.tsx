@@ -117,13 +117,10 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="space-y-16 sm:space-y-20">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero */}
-      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-blue-700 px-5 py-10 text-white shadow-lift sm:px-10 sm:py-14">
-        <svg className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 w-full text-white/[0.06]" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-          <path fill="currentColor" d="M0 200V120L90 70 150 105 250 20 330 90 410 50 500 110 590 40 680 100 770 60 860 120 940 85 1100 140V200Z" />
-        </svg>
-        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(96_165_250/0.3),transparent)]" aria-hidden="true" />
+      {/* The hero sits directly on the illustrated sky of the site background. */}
+      <section className="relative px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rise">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-50">
@@ -172,6 +169,7 @@ export default function Home() {
         </div>
       </section>
 
+      <div className="space-y-16 rounded-3xl bg-paper p-4 shadow-lift ring-1 ring-black/5 sm:space-y-20 sm:p-8">
       {/* Why it matters */}
       <section className="card grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
         <div className="flex items-baseline gap-2 sm:flex-col sm:items-start sm:gap-0">
@@ -316,6 +314,7 @@ export default function Home() {
           <ArrowRightIcon className="h-4 w-4" />
         </Link>
       </section>
+      </div>
     </div>
   );
 }
