@@ -454,6 +454,35 @@ export function MigrationMap() {
             ))}
           </select>
         )}
+          {data && (
+            <label className="block">
+              <span className="sr-only">{ne ? "जिल्ला खोज्नुहोस्" : "Find a district"}</span>
+              <select
+                value={picked && DIST.has(picked) ? picked : ""}
+                onChange={(e) => {
+                  const id = e.target.value || null;
+                  used();
+                  if (id) {
+                    setView("district");
+                    setZoom(DIST.get(id)!.province);
+                  }
+                  setPicked(id);
+                }}
+                className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white"
+              >
+                <option value="" className="bg-[#12305a]">{ne ? "जिल्ला खोज्नुहोस्…" : "Find a district…"}</option>
+                {PROVINCES.map((p) => (
+                  <optgroup key={p.id} label={ne ? p.ne : p.en} className="bg-[#12305a]">
+                    {DISTRICTS.filter((d) => d.province === p.id).map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {ne ? d.ne : d.en}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
         {zoom && (
           <button
             type="button"
@@ -465,7 +494,7 @@ export function MigrationMap() {
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+      <div className="mt-4 space-y-4">
         {/* the map */}
         <div
           className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_10%,rgb(37_82_142/0.35),transparent_70%)] outline-none ring-1 ring-white/5 focus-visible:ring-2 focus-visible:ring-blue-300"
@@ -571,7 +600,7 @@ export function MigrationMap() {
             </svg>
           )}
 
-          {/* a small name tag pinned to the chosen place; the numbers are in the panel beside the map */}
+          {/* a small name tag pinned to the chosen place; the numbers are in the panel under the map */}
           {focus && data && CENTRE[focus] && (
             <div
               className="pointer-events-none absolute z-10 whitespace-nowrap"
@@ -593,7 +622,7 @@ export function MigrationMap() {
         </div>
 
         {/* the details panel */}
-        <aside className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4" aria-label={ne ? "विवरण" : "Details"}>
+        <aside className="grid gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:grid-cols-2 sm:gap-6" aria-label={ne ? "विवरण" : "Details"}>
           {info ? (
             <div data-testid="map-info">
               <p className="text-lg font-bold leading-tight">{info.title}</p>
@@ -623,11 +652,11 @@ export function MigrationMap() {
           )}
 
           {data && (
-            <div className="border-t border-white/10 pt-3">
+            <div className="border-t border-white/10 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-300">
                 {provinceView ? (ne ? "सबैभन्दा धेरै · प्रदेश" : "Busiest provinces") : ne ? "सबैभन्दा धेरै · जिल्ला" : "Busiest districts"}
               </p>
-              <ol className="mt-2 space-y-1">
+              <ol className="mt-2 space-y-0.5">
                 {top5.map((id, i) => (
                   <li key={id}>
                     <button
@@ -659,35 +688,6 @@ export function MigrationMap() {
             </div>
           )}
 
-          {data && (
-            <label className="mt-auto block text-[11px] text-blue-200">
-              {ne ? "जिल्ला खोज्नुहोस्" : "Find a district"}
-              <select
-                value={picked && DIST.has(picked) ? picked : ""}
-                onChange={(e) => {
-                  const id = e.target.value || null;
-                  used();
-                  if (id) {
-                    setView("district");
-                    setZoom(DIST.get(id)!.province);
-                  }
-                  setPicked(id);
-                }}
-                className="mt-1 block min-h-10 w-full rounded-lg border border-white/12 bg-[#12305a] px-2 text-xs font-semibold text-white"
-              >
-                <option value="">{ne ? "— छान्नुहोस् —" : "— choose —"}</option>
-                {PROVINCES.map((p) => (
-                  <optgroup key={p.id} label={ne ? p.ne : p.en}>
-                    {DISTRICTS.filter((d) => d.province === p.id).map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {ne ? d.ne : d.en}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-          )}
         </aside>
       </div>
 

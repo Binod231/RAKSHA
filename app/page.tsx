@@ -129,15 +129,16 @@ export default function Home() {
       {/* Hero */}
       {/* The hero sits directly on the illustrated sky of the site background. */}
       <section className="relative z-10 px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
-        <div className="space-y-10 sm:space-y-12">
-          <div className="rise max-w-3xl">
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.12]">{t(UI.tagline)}</h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
+        {/* Wider than the rest of the page, so the map on the right can be large. */}
+        <div className="relative left-1/2 grid w-[min(82rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-8 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] lg:gap-10">
+          <div className="rise lg:pl-4">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-5xl xl:leading-[1.12]">{t(UI.tagline)}</h1>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-blue-100 sm:text-lg">
               {ne
-                ? "विदेश जानुअघि रोजगार सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ, नेपालको कानून र नीतिसँग जाँच्छ, र उजुरी पत्र तयार गर्छ।"
-                : "Photograph your job contract before you go abroad. Raksha explains it in Nepali, checks it against Nepal's laws and policy, and drafts a complaint letter."}
+                ? "सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ र कानूनसँग जाँच्छ।"
+                : "Photograph your contract. Raksha explains it in Nepali and checks it against Nepal's law."}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
               <Link href="/analyze" className="btn w-full bg-white text-blue-950 shadow-lift hover:bg-blue-50 sm:w-auto">
                 <span>{t(UI.analyze)}</span>
                 <ArrowRightIcon className="h-4 w-4" />
@@ -149,31 +150,16 @@ export default function Home() {
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
               <Link href="/verify" className="inline-flex items-center gap-1.5 text-blue-50 underline-offset-4 hover:underline">
                 <ShieldAlertIcon className="h-4 w-4 text-red-300" />
-                {ne ? "परमिट वा जागिर ठगी जाँच" : "Is my permit a scam?"}
+                {ne ? "परमिट ठगी जाँच" : "Is my permit a scam?"}
               </Link>
               <Link href="/agencies" className="inline-flex items-center gap-1.5 text-blue-50 underline-offset-4 hover:underline">
                 <BuildingIcon className="h-4 w-4 text-blue-200" />
                 {ne ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
               </Link>
             </div>
-            <ul className="mt-7 flex flex-wrap gap-2 text-xs font-medium text-blue-100">
-              {[
-                { Icon: LockIcon, text: ne ? "फाइल सुरक्षित गरिँदैन" : "File never stored" },
-                { Icon: BuildingIcon, text: ne ? "विभागको दर्तामा १,७८२ एजेन्सी" : "1,782 agencies from DoFE's register" },
-                { Icon: FlagIcon, text: ne ? "हरेक झण्डामा स्रोत" : "A source on every flag" },
-              ].map(({ Icon, text }) => (
-                <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
-                  <Icon className="h-3.5 w-3.5 text-blue-200" />
-                  {text}
-                </li>
-              ))}
-            </ul>
           </div>
-          {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. Wider than the text on
-              large screens, so the map can be big. */}
-          <div className="relative left-1/2 w-[min(78rem,calc(100vw-1.5rem))] -translate-x-1/2">
-            <MigrationMap />
-          </div>
+          {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. */}
+          <MigrationMap />
         </div>
       </section>
 
