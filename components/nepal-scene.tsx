@@ -7,10 +7,10 @@
 export function NepalScene() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[linear-gradient(180deg,#081f3f_0%,#0e2d58_55%,#153d70_100%)] print:hidden">
-      <svg className="absolute right-[6%] top-[14%] h-6 w-6 text-blue-100/70" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <svg className="absolute right-[6%] top-[14%] hidden h-6 w-6 sm:block text-blue-100/70" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M0 -7V7M-7 0H7" />
       </svg>
-      <svg className="absolute left-[8%] top-[22%] h-4 w-4 text-blue-100/50" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <svg className="absolute left-[8%] top-[22%] hidden h-4 w-4 sm:block text-blue-100/50" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M0 -7V7M-7 0H7" />
       </svg>
       <svg
