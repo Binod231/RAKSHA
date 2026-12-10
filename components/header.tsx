@@ -6,7 +6,6 @@ import { UI, useLang, useT } from "./lang";
 import { BuildingIcon, FileTextIcon, LanguagesIcon, ShieldAlertIcon } from "./icons";
 import { Logo } from "./logo";
 import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
-import styles from "./header.module.css";
 
 export function Header() {
   const t = useT();
@@ -62,13 +61,11 @@ export function Header() {
           <button
             type="button"
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
-            className={styles.languageButton}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-blue-50"
             aria-label="Switch language"
           >
-            <span className={styles.languageButtonInner}>
-              <LanguagesIcon className={styles.languageButtonIcon} />
-              <span className={styles.languageButtonText}>{lang === "ne" ? "English" : "नेपाली"}</span>
-            </span>
+            <LanguagesIcon className="h-4 w-4 text-blue-800" />
+            <span>{lang === "ne" ? "English" : "नेपाली"}</span>
           </button>
           {state === "in" && (
             <button
@@ -81,11 +78,9 @@ export function Header() {
           {state === "out" && (
             <Link
               href="/sign-in"
-              className={styles.signInButton}
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-blue-900 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-800"
             >
-              <span className={styles.signInButtonTop}>{t(UI.signIn)}</span>
-              <span className={styles.signInButtonBottom} aria-hidden="true" />
-              <span className={styles.signInButtonBase} aria-hidden="true" />
+              {t(UI.signIn)}
             </Link>
           )}
         </div>
