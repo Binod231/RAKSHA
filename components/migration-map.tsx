@@ -10,15 +10,17 @@ import { useLang } from "./lang";
 /**
  * Interactive map: labour approvals by district and province, from DoFE's monthly reports and the Ministry of Labour's
  * annual report.
- * - Hover or tap a district: it lifts out of the map with a label pinned to it (name, count, men and women, rank).
+ * - Hover or tap a district: it lifts out of the map, the rest dims, and a small name tag is pinned to it. The full
+ *   numbers are in the panel beside the map, so nothing covers the map.
  * - Province view: tap a province to zoom into its districts.
- * - Pulsing points mark the busiest districts; dashed lines leave towards abroad.
+ * - The "busiest" list in the panel highlights a place on the map when hovered and opens it when tapped.
  * - When nobody is using it, the map tours the busiest districts. It pauses on hover, touch or keyboard focus, only
  *   runs while on screen, and is off when the phone asks for reduced motion.
- * - Keyboard: arrow keys move through the districts by rank, Enter zooms into the province, Escape goes back.
+ * - Keyboard: arrow keys move through the places by rank, Enter zooms into the province, Escape goes back.
  *   A screen reader hears each choice, and the table under the map has every number.
  */
 type Data = { periods: Period[]; period: string | null; districts: DistrictCount[] };
+type Info = { title: string; sub: string; value: number; male: number; female: number; rank: string };
 const DIST = new Map(DISTRICTS.map((d) => [d.id, d]));
 const PROV = new Map(PROVINCES.map((p) => [p.id, p]));
 const CENTRE: Record<string, [number, number]> = Object.fromEntries([
@@ -27,8 +29,9 @@ const CENTRE: Record<string, [number, number]> = Object.fromEntries([
 ]);
 /** Where the flight lines leave the map: the top right, towards the Gulf and Malaysia. */
 const ABROAD: [number, number] = [MAP_SIZE.width + 20, -10];
-const TOUR_MS = 2800;
+const TOUR_MS = 3000;
 const IDLE_MS = 4000;
+const EMPTY = "#16396a";
 
 /** Navy for few, brand blue in the middle, crimson for the most. Square-root scale, so small districts still differ. */
 function colour(v: number, max: number) {
@@ -53,7 +56,7 @@ function colour(v: number, max: number) {
 function fit(box: Box | null) {
   if (!box) return { s: 1, tx: 0, ty: 0 };
   const [x0, y0, x1, y1] = box;
-  const pad = 16;
+  const pad = 18;
   const s = Math.min((MAP_SIZE.width - 2 * pad) / (x1 - x0), (MAP_SIZE.height - 2 * pad) / (y1 - y0), 4);
   return { s, tx: (MAP_SIZE.width - s * (x1 - x0)) / 2 - s * x0, ty: (MAP_SIZE.height - s * (y1 - y0)) / 2 - s * y0 };
 }
@@ -71,8 +74,8 @@ function useReducedMotion() {
   );
 }
 
-/** Counts up to the target in about a second; jumps straight there when motion is reduced. */
-function useCountUp(target: number, reduce: boolean) {
+/** Counts to the target in under a second; jumps straight there when motion is reduced. */
+function useCountUp(target: number, reduce: boolean, ms = 900) {
   const [value, setValue] = useState(target);
   const from = useRef(target);
   useEffect(() => {
@@ -87,15 +90,46 @@ function useCountUp(target: number, reduce: boolean) {
     const t0 = performance.now();
     let raf = 0;
     const step = (t: number) => {
-      const u = Math.min(1, (t - t0) / 1000);
-      setValue(Math.round(start + (target - start) * (1 - (1 - u) ** 3)));
+      const u = Math.min(1, (t - t0) / ms);
+      const v = Math.round(start + (target - start) * (1 - (1 - u) ** 3));
+      from.current = v;
+      setValue(v);
       if (u < 1) raf = requestAnimationFrame(step);
-      else from.current = target;
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target, reduce]);
+  }, [target, reduce, ms]);
   return value;
+}
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { id: T; text: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="flex rounded-full border border-white/12 bg-white/[0.04] p-1" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`min-h-8 rounded-full px-3.5 text-xs font-bold transition-colors duration-200 ${
+            value === o.id ? "bg-white text-blue-950 shadow-sm" : "text-blue-200 hover:text-white"
+          }`}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function MigrationMap() {
@@ -112,6 +146,7 @@ export function MigrationMap() {
   const [picked, setPicked] = useState<string | null>(null);
   const [tour, setTour] = useState<string | null>(null);
   const [onScreen, setOnScreen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const box = useRef<HTMLElement>(null);
   const lastUse = useRef(0);
   const pointerIn = useRef(false);
@@ -126,6 +161,13 @@ export function MigrationMap() {
       live = false;
     };
   }, [periodKey]);
+
+  // The first time the map appears, its colours sweep in from west to east.
+  useEffect(() => {
+    if (!data || revealed) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setRevealed(true)));
+    return () => cancelAnimationFrame(id);
+  }, [data, revealed]);
 
   useEffect(() => {
     const el = box.current;
@@ -154,20 +196,22 @@ export function MigrationMap() {
   const maxDist = Math.max(0, ...Object.values(distValues));
   const maxProv = Math.max(0, ...Object.values(provValues));
   const total = (metric === "new" ? period?.total_new : period?.total_all) ?? 0;
-  const shown = useCountUp(total, reduce);
+  const shownTotal = useCountUp(total, reduce, 1100);
+  const provinceView = view === "province" && !zoom;
 
-  // What the arrow keys and the tour move through: provinces, or the districts in view, busiest first.
+  // What the arrow keys, the tour and the "busiest" list move through, busiest first.
   const order = useMemo(() => {
-    if (view === "province" && !zoom) return [...PROVINCES.map((p) => p.id)].sort((a, b) => provValues[b] - provValues[a]);
+    if (provinceView) return PROVINCES.map((p) => p.id as string).sort((a, b) => provValues[b] - provValues[a]);
     return DISTRICTS.filter((d) => !zoom || d.province === zoom)
       .map((d) => d.id)
       .sort((a, b) => (distValues[b] ?? 0) - (distValues[a] ?? 0));
-  }, [view, zoom, distValues, provValues]);
+  }, [provinceView, zoom, distValues, provValues]);
+  const valueOf = (id: string) => (DIST.has(id) ? distValues[id] ?? 0 : provValues[id] ?? 0);
 
   // The tour: one of the busiest places every few seconds, only when idle and on screen.
   useEffect(() => {
     if (reduce || !onScreen || !data || picked) return;
-    const top = order.slice(0, 10);
+    const top = order.slice(0, 8);
     let i = -1;
     const id = setInterval(() => {
       if (pointerIn.current || Date.now() - lastUse.current < IDLE_MS || document.hidden) return;
@@ -179,9 +223,18 @@ export function MigrationMap() {
 
   const focus = hover ?? picked ?? tour;
   const isDistrict = !!focus && DIST.has(focus);
-  const info = useMemo(() => {
-    if (!focus) return null;
-    if (DIST.has(focus) && rows.has(focus)) {
+  const nameOf = useCallback(
+    (id: string) => {
+      const d = DIST.get(id);
+      if (d) return ne ? d.ne : d.en;
+      const p = PROV.get(id as ProvinceId);
+      return p ? (ne ? p.ne : p.en) : id;
+    },
+    [ne],
+  );
+
+  const info: Info | null = useMemo(() => {
+    if (focus && DIST.has(focus) && rows.has(focus)) {
       const d = DIST.get(focus)!;
       const r = rows.get(focus)!;
       return {
@@ -193,20 +246,31 @@ export function MigrationMap() {
         rank: ne ? `७७ जिल्लामध्ये ${digits(distRank[focus], lang)} औं` : `Rank ${distRank[focus]} of 77 districts`,
       };
     }
-    if (PROV.has(focus as ProvinceId)) {
-      const p = PROV.get(focus as ProvinceId)!;
-      const t = provTotals[p.id];
+    const pid = (focus && PROV.has(focus as ProvinceId) ? focus : zoom) as ProvinceId | null;
+    if (pid) {
+      const p = PROV.get(pid)!;
+      const t = provTotals[pid];
       return {
         title: ne ? `${p.ne} प्रदेश` : `${p.en} Province`,
-        sub: ne ? "प्रदेश थिचेर जिल्ला हेर्नुहोस्" : "Tap to see its districts",
+        sub: ne ? `${digits(DISTRICTS.filter((d) => d.province === pid).length, lang)} जिल्ला` : `${DISTRICTS.filter((d) => d.province === pid).length} districts`,
         value: t[key],
         male: metric === "new" ? t.new_male : t.all_male,
         female: metric === "new" ? t.new_female : t.all_female,
-        rank: ne ? `७ प्रदेशमध्ये ${digits(provRank[p.id], lang)} औं` : `Rank ${provRank[p.id]} of 7 provinces`,
+        rank: ne ? `७ प्रदेशमध्ये ${digits(provRank[pid], lang)} औं` : `Rank ${provRank[pid]} of 7 provinces`,
       };
     }
-    return null;
-  }, [focus, rows, provTotals, key, metric, ne, lang, distRank, provRank]);
+    if (!period) return null;
+    const all = Object.values(provTotals);
+    return {
+      title: ne ? "सम्पूर्ण नेपाल" : "All of Nepal",
+      sub: ne ? "७७ जिल्ला · ७ प्रदेश" : "77 districts · 7 provinces",
+      value: total,
+      male: all.reduce((s, t) => s + (metric === "new" ? t.new_male : t.all_male), 0),
+      female: all.reduce((s, t) => s + (metric === "new" ? t.new_female : t.all_female), 0),
+      rank: ne ? "नक्सामा जिल्ला वा प्रदेश छान्नुहोस्" : "Choose a district or province on the map",
+    };
+  }, [focus, zoom, rows, provTotals, key, metric, ne, lang, distRank, provRank, period, total]);
+  const shownValue = useCountUp(info?.value ?? 0, reduce, 500);
 
   const { s, tx, ty } = fit(zoom ? PROVINCE_PATHS[zoom].box : null);
   const toScreen = (p: [number, number]) => [p[0] * s + tx, p[1] * s + ty] as const;
@@ -227,6 +291,7 @@ export function MigrationMap() {
     setZoom(null);
     setPicked(null);
   };
+  const open = (id: string) => (PROV.has(id as ProvinceId) && provinceView ? zoomInto(id as ProvinceId) : choose(id));
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!order.length) return;
@@ -248,19 +313,20 @@ export function MigrationMap() {
     }
   }
 
-  // The 77 districts (or 7 provinces) only change with the data, the count, the view or the zoom, not with the
-  // highlight, so the tour does not redraw them.
+  // The districts (or provinces) only change with the data, the count, the view or the zoom, not with the
+  // highlight, so hovering and the tour do not redraw them.
   const base = useMemo(() => {
-    if (view === "province" && !zoom) {
+    const sweep = (id: string) => (revealed && !reduce ? `${Math.round((CENTRE[id][0] / MAP_SIZE.width) * 650)}ms` : "0ms");
+    if (provinceView) {
       return PROVINCES.map((pr) => (
         <path
           key={pr.id}
           d={PROVINCE_PATHS[pr.id].d}
-          fill={colour(provValues[pr.id] ?? 0, maxProv)}
+          fill={revealed ? colour(provValues[pr.id] ?? 0, maxProv) : EMPTY}
           stroke="#0a2347"
           strokeWidth={1}
           vectorEffect="non-scaling-stroke"
-          className="cursor-pointer transition-[fill] duration-500"
+          className="cursor-pointer transition-[fill] duration-700"
           data-id={pr.id}
         />
       ));
@@ -269,30 +335,34 @@ export function MigrationMap() {
       <path
         key={d.id}
         d={DISTRICT_PATHS[d.id].d}
-        fill={colour(distValues[d.id] ?? 0, maxDist)}
-        opacity={zoom && d.province !== zoom ? 0.16 : 1}
+        fill={revealed ? colour(distValues[d.id] ?? 0, maxDist) : EMPTY}
+        opacity={zoom && d.province !== zoom ? 0.14 : 1}
         stroke="#0a2347"
         strokeWidth={0.7}
         vectorEffect="non-scaling-stroke"
-        className="cursor-pointer transition-[fill,opacity] duration-500"
+        className="cursor-pointer transition-[fill,opacity] duration-700 ease-out"
+        style={{ transitionDelay: sweep(d.id) }}
         data-id={zoom && d.province !== zoom ? undefined : d.id}
       />
     ));
-  }, [view, zoom, provValues, maxProv, distValues, maxDist]);
+  }, [provinceView, zoom, provValues, maxProv, distValues, maxDist, revealed, reduce]);
 
   const hotspots = useMemo(() => {
-    const top = order.filter((id) => DIST.has(id)).slice(0, zoom ? 5 : 8);
-    return top.map((id) => ({ id, c: CENTRE[id], r: 1.6 + 4 * Math.sqrt((distValues[id] ?? 0) / (maxDist || 1)) }));
+    const top = order.filter((id) => DIST.has(id)).slice(0, zoom ? 4 : 6);
+    return top.map((id) => ({ id, c: CENTRE[id], r: 1.6 + 3.6 * Math.sqrt((distValues[id] ?? 0) / (maxDist || 1)) }));
   }, [order, zoom, distValues, maxDist]);
 
-  // Pointer handling on the whole drawing: which district or province is under the pointer.
   const idAt = (t: EventTarget | null) => (t instanceof SVGElement ? t.getAttribute("data-id") : null);
-
   const announce = picked && info ? `${info.title}, ${info.sub}: ${fmt(info.value, lang)}. ${info.rank}.` : "";
+
+  // The name tag sits just above the chosen place and stays inside the map.
   const [fx, fy] = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : [0, 0];
-  const left = (fx / MAP_SIZE.width) * 100;
-  const top = (fy / MAP_SIZE.height) * 100;
-  const flip = left > 48;
+  const tagLeft = Math.min(90, Math.max(10, (fx / MAP_SIZE.width) * 100));
+  const tagTop = (fy / MAP_SIZE.height) * 100;
+  const tagBelow = tagTop < 22;
+  const top5 = order.slice(0, 5);
+  const top5Max = valueOf(top5[0] ?? "") || 1;
+  const femaleShare = info && info.value > 0 ? (info.female / info.value) * 100 : 0;
 
   if (failed) {
     return (
@@ -306,256 +376,292 @@ export function MigrationMap() {
     <section
       ref={box}
       aria-labelledby="map-title"
-      className="relative rounded-3xl border border-white/12 bg-[#0b2649]/80 p-4 text-white shadow-lift sm:p-5"
+      className="relative rounded-[28px] border border-white/10 bg-[#0b2649]/85 p-4 text-white shadow-lift sm:p-6"
       data-testid="migration-map"
+      onPointerEnter={() => {
+        pointerIn.current = true;
+        setTour(null);
+      }}
+      onPointerLeave={() => {
+        pointerIn.current = false;
+        lastUse.current = Date.now();
+        setHover(null);
+      }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* header: question on the left, the national total on the right */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h2 id="map-title" className="text-base font-bold leading-snug sm:text-lg">
-            {ne ? "कुन जिल्लाबाट कति जना विदेश काम गर्न गए?" : "How many went abroad for work, by district?"}
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+            {ne ? "वैदेशिक रोजगार · श्रम स्वीकृति" : "Foreign employment · labour approvals"}
+          </p>
+          <h2 id="map-title" className="mt-1 text-xl font-bold leading-snug sm:text-2xl">
+            {ne ? "कुन जिल्लाबाट कति जना विदेश काम गर्न गए?" : "How many went abroad for work, from each district?"}
           </h2>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-3xl font-extrabold leading-none tracking-tight text-white tabular-nums sm:text-4xl" data-testid="map-total">
-              {fmt(shown, lang)}
-            </span>
-            <span className="text-xs text-blue-200 sm:text-sm">
-              {metric === "new" ? (ne ? "पहिलो पटकको श्रम स्वीकृति" : "first-time labour approvals") : ne ? "श्रम स्वीकृति" : "labour approvals"}
-              {period ? ` · ${ne ? period.label_ne : period.label_en}` : ""}
-            </span>
-          </p>
-          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-blue-300">
-            {ne ? "७७ जिल्ला · ७ प्रदेश" : "77 districts · 7 provinces"}
-          </p>
         </div>
-        <div className="flex shrink-0 rounded-full border border-white/15 bg-white/5 p-1 text-xs font-bold" role="group" aria-label={ne ? "नक्सा" : "Map view"}>
-          {(["district", "province"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v && !(v === "province" && zoom)}
-              onClick={() => {
-                used();
-                setView(v);
-                setZoom(null);
-                setPicked(null);
-              }}
-              className={`min-h-9 rounded-full px-3.5 ${view === v ? "bg-white/20 text-white" : "text-blue-200 hover:text-white"}`}
-            >
-              {v === "district" ? (ne ? "जिल्ला" : "Districts") : ne ? "प्रदेश" : "Provinces"}
-            </button>
-          ))}
+        <div className="text-right">
+          <p className="text-4xl font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl" data-testid="map-total">
+            {fmt(shownTotal, lang)}
+          </p>
+          <p className="mt-1 text-xs text-blue-200">
+            {metric === "new" ? (ne ? "पहिलो पटकको स्वीकृति" : "first-time approvals") : ne ? "जम्मा स्वीकृति" : "total approvals"}
+            {period ? ` · ${ne ? period.label_ne : period.label_en}` : ""}
+          </p>
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      {/* one row of controls */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Segmented
+          label={ne ? "नक्सा" : "Map view"}
+          value={provinceView ? "province" : "district"}
+          onChange={(v) => {
+            used();
+            setView(v);
+            setZoom(null);
+            setPicked(null);
+          }}
+          options={[
+            { id: "district", text: ne ? "जिल्ला" : "Districts" },
+            { id: "province", text: ne ? "प्रदेश" : "Provinces" },
+          ]}
+        />
+        <Segmented
+          label={ne ? "गणना" : "Count"}
+          value={metric}
+          onChange={(m) => {
+            used();
+            setMetric(m);
+          }}
+          options={[
+            { id: "all", text: ne ? "सबै" : "All" },
+            { id: "new", text: ne ? "पहिलो पटक" : "First time" },
+          ]}
+        />
         {data && data.periods.length > 1 && (
-          <label className="flex items-center gap-1.5">
-            <span className="text-blue-200">{ne ? "अवधि" : "Period"}</span>
-            <select
-              value={data.period ?? ""}
-              onChange={(e) => {
-                used();
-                setPeriodKey(e.target.value);
-              }}
-              className="min-h-9 rounded-lg border border-white/15 bg-[#12305a] px-2 font-semibold text-white"
-            >
-              {data.periods.map((p) => (
-                <option key={p.key} value={p.key}>
-                  {ne ? p.label_ne : p.label_en}
-                </option>
-              ))}
-            </select>
-          </label>
+          <select
+            aria-label={ne ? "अवधि" : "Period"}
+            value={data.period ?? ""}
+            onChange={(e) => {
+              used();
+              setPeriodKey(e.target.value);
+            }}
+            className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white"
+          >
+            {data.periods.map((p) => (
+              <option key={p.key} value={p.key} className="bg-[#12305a]">
+                {ne ? p.label_ne : p.label_en}
+              </option>
+            ))}
+          </select>
         )}
-        <div className="flex rounded-lg border border-white/15 bg-white/5 p-0.5 font-bold" role="group" aria-label={ne ? "गणना" : "Count"}>
-          {(["all", "new"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={metric === m}
-              onClick={() => {
-                used();
-                setMetric(m);
-              }}
-              className={`min-h-8 rounded-md px-2.5 ${metric === m ? "bg-white/20 text-white" : "text-blue-200 hover:text-white"}`}
-            >
-              {m === "all" ? (ne ? "सबै" : "All") : ne ? "पहिलो पटक" : "First time"}
-            </button>
-          ))}
-        </div>
         {zoom && (
           <button
             type="button"
             onClick={reset}
-            className="min-h-9 rounded-lg border border-white/15 bg-white/5 px-3 font-bold text-white hover:bg-white/15"
+            className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white transition-colors hover:bg-white/15"
           >
-            {ne ? `← सम्पूर्ण नेपाल` : "← All of Nepal"}
+            {ne ? "← सम्पूर्ण नेपाल" : "← All of Nepal"}
           </button>
         )}
       </div>
 
-      <div
-        className="relative mt-2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
-        tabIndex={0}
-        role="group"
-        aria-roledescription={ne ? "नक्सा" : "map"}
-        aria-label={
-          ne
-            ? "जिल्ला अनुसार श्रम स्वीकृतिको नक्सा। दायाँ वा बायाँ तीरले जिल्ला बदल्नुहोस्, इन्टरले प्रदेशमा जानुहोस्, इस्केपले फर्कनुहोस्।"
-            : "Map of labour approvals by district. Use the arrow keys to move between places, Enter to zoom into the province, Escape to go back."
-        }
-        onKeyDown={onKey}
-        onFocus={used}
-        onPointerEnter={() => {
-          pointerIn.current = true;
-          setTour(null);
-        }}
-        onPointerLeave={() => {
-          pointerIn.current = false;
-          lastUse.current = Date.now();
-          setHover(null);
-        }}
-      >
-        {!data ? (
-          <div className="aspect-[640/330] w-full animate-pulse rounded-2xl bg-white/5" aria-hidden="true" />
-        ) : (
-          <svg
-            viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}
-            className="block h-auto w-full touch-manipulation select-none overflow-hidden rounded-2xl"
-            aria-hidden="true"
-            onPointerMove={(e) => {
-              if (e.pointerType !== "mouse") return;
-              const id = idAt(e.target);
-              if (id !== hover) setHover(id);
-            }}
-            onClick={(e) => {
-              const id = idAt(e.target);
-              if (!id) return;
-              if (view === "province" && !zoom && PROV.has(id as ProvinceId)) zoomInto(id as ProvinceId);
-              else choose(id);
-            }}
-          >
-            <defs>
-              <filter id="map-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000" floodOpacity="0.45" />
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#ff8da0" floodOpacity="0.55" />
-              </filter>
-            </defs>
-            <g style={{ transform: `translate(${tx}px, ${ty}px) scale(${s})`, transformOrigin: "0 0", transition: "transform 500ms cubic-bezier(.2,.8,.2,1)" }}>
-              {base}
-              {/* province borders */}
-              {PROVINCES.map((pr) => (
-                <path
-                  key={`b-${pr.id}`}
-                  d={PROVINCE_PATHS[pr.id].d}
-                  fill="none"
-                  stroke="#e8f0fa"
-                  strokeOpacity={zoom && pr.id !== zoom ? 0.12 : 0.5}
-                  strokeWidth={1.2}
-                  vectorEffect="non-scaling-stroke"
-                  pointerEvents="none"
-                />
-              ))}
-              {/* flight lines from the busiest districts, leaving towards abroad */}
-              {!zoom &&
-                hotspots.slice(0, 5).map(({ id, c }) => (
-                  <path
-                    key={`f-${id}`}
-                    d={`M${c[0]} ${c[1]} Q${(c[0] + ABROAD[0]) / 2} ${Math.min(c[1], ABROAD[1]) - 40} ${ABROAD[0]} ${ABROAD[1]}`}
-                    fill="none"
-                    stroke={focus === id ? "#ffc2cc" : "#e8f0fa"}
-                    strokeOpacity={focus === id ? 0.9 : 0.28}
-                    strokeWidth={focus === id ? 1.6 : 1}
-                    strokeDasharray="4 6"
-                    vectorEffect="non-scaling-stroke"
-                    className="map-flow"
-                    pointerEvents="none"
-                  />
-                ))}
-              {/* the chosen place, lifted out of the map */}
-              {focus && (isDistrict ? DISTRICT_PATHS[focus] : PROVINCE_PATHS[focus]) && (
-                <path
-                  key={`lift-${focus}`}
-                  d={(isDistrict ? DISTRICT_PATHS[focus] : PROVINCE_PATHS[focus]).d}
-                  fill="#e23a55"
-                  stroke="#ffffff"
-                  strokeWidth={1.8}
-                  vectorEffect="non-scaling-stroke"
-                  filter="url(#map-glow)"
-                  pointerEvents="none"
-                  className="map-lift"
-                  style={{ transformOrigin: `${CENTRE[focus][0]}px ${CENTRE[focus][1]}px` }}
-                />
-              )}
-              {/* pulsing points on the busiest districts */}
-              {hotspots.map(({ id, c, r }) => (
-                <g key={`h-${id}`} pointerEvents="none">
-                  <circle cx={c[0]} cy={c[1]} r={r / s} fill="none" stroke="#ffd7de" strokeWidth={1} vectorEffect="non-scaling-stroke" className="map-pulse" />
-                  <circle cx={c[0]} cy={c[1]} r={Math.max(1.4, r * 0.45) / s} fill="#ffe4e9" />
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+        {/* the map */}
+        <div
+          className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_10%,rgb(37_82_142/0.35),transparent_70%)] outline-none ring-1 ring-white/5 focus-visible:ring-2 focus-visible:ring-blue-300"
+          tabIndex={0}
+          role="group"
+          aria-roledescription={ne ? "नक्सा" : "map"}
+          aria-label={
+            ne
+              ? "जिल्ला अनुसार श्रम स्वीकृतिको नक्सा। दायाँ वा बायाँ तीरले ठाउँ बदल्नुहोस्, इन्टरले प्रदेशमा जानुहोस्, इस्केपले फर्कनुहोस्।"
+              : "Map of labour approvals by district. Use the arrow keys to move between places, Enter to zoom into the province, Escape to go back."
+          }
+          onKeyDown={onKey}
+          onFocus={used}
+        >
+          {!data ? (
+            <div className="aspect-[640/330] w-full animate-pulse bg-white/5" aria-hidden="true" />
+          ) : (
+            <svg
+              viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}
+              className="block h-auto w-full touch-manipulation select-none"
+              aria-hidden="true"
+              onPointerMove={(e) => {
+                if (e.pointerType !== "mouse") return;
+                const id = idAt(e.target);
+                if (id !== hover) setHover(id);
+              }}
+              onClick={(e) => {
+                const id = idAt(e.target);
+                if (id) open(id);
+              }}
+            >
+              <defs>
+                <clipPath id="map-clip">
+                  <rect x="0" y="0" width={MAP_SIZE.width} height={MAP_SIZE.height} />
+                </clipPath>
+                <filter id="map-glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000" floodOpacity="0.45" />
+                  <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#ff8da0" floodOpacity="0.5" />
+                </filter>
+              </defs>
+              {/* clipped, so a zoomed province never spills over the page */}
+              <g clipPath="url(#map-clip)">
+                <g
+                  style={{
+                    transform: `translate(${tx}px, ${ty}px) scale(${s})`,
+                    transformOrigin: "0 0",
+                    transition: reduce ? undefined : "transform 700ms cubic-bezier(.22,.9,.24,1)",
+                  }}
+                >
+                  {/* the rest of the map dims softly while one place is chosen */}
+                  <g style={{ opacity: focus ? 0.62 : 1, transition: "opacity 300ms ease" }}>{base}</g>
+                  {PROVINCES.map((pr) => (
+                    <path
+                      key={`b-${pr.id}`}
+                      d={PROVINCE_PATHS[pr.id].d}
+                      fill="none"
+                      stroke="#e8f0fa"
+                      strokeOpacity={zoom && pr.id !== zoom ? 0.1 : 0.45}
+                      strokeWidth={1.1}
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                  ))}
+                  {/* flight lines from the three busiest districts, leaving towards abroad */}
+                  {!zoom &&
+                    hotspots.slice(0, 3).map(({ id, c }) => (
+                      <path
+                        key={`f-${id}`}
+                        d={`M${c[0]} ${c[1]} Q${(c[0] + ABROAD[0]) / 2} ${Math.min(c[1], ABROAD[1]) - 40} ${ABROAD[0]} ${ABROAD[1]}`}
+                        fill="none"
+                        stroke={focus === id ? "#ffc2cc" : "#e8f0fa"}
+                        strokeOpacity={focus === id ? 0.85 : 0.22}
+                        strokeWidth={focus === id ? 1.5 : 1}
+                        strokeDasharray="4 7"
+                        vectorEffect="non-scaling-stroke"
+                        className="map-flow"
+                        pointerEvents="none"
+                      />
+                    ))}
+                  {/* the chosen place, lifted out of the map */}
+                  {focus && (isDistrict ? DISTRICT_PATHS[focus] : PROVINCE_PATHS[focus]) && (
+                    <path
+                      key={`lift-${focus}`}
+                      d={(isDistrict ? DISTRICT_PATHS[focus] : PROVINCE_PATHS[focus]).d}
+                      fill="#e23a55"
+                      stroke="#ffffff"
+                      strokeWidth={1.6}
+                      vectorEffect="non-scaling-stroke"
+                      filter="url(#map-glow)"
+                      pointerEvents="none"
+                      className={isDistrict ? "map-lift" : "map-lift-soft"}
+                      style={{ transformOrigin: `${CENTRE[focus][0]}px ${CENTRE[focus][1]}px` }}
+                    />
+                  )}
+                  {hotspots.map(({ id, c, r }) => (
+                    <g key={`h-${id}`} pointerEvents="none" opacity={focus && focus !== id ? 0.5 : 1} style={{ transition: "opacity 300ms ease" }}>
+                      <circle cx={c[0]} cy={c[1]} r={r / s} fill="none" stroke="#ffd7de" strokeWidth={1} vectorEffect="non-scaling-stroke" className="map-pulse" />
+                      <circle cx={c[0]} cy={c[1]} r={Math.max(1.3, r * 0.42) / s} fill="#ffe4e9" />
+                    </g>
+                  ))}
                 </g>
-              ))}
-              {focus && CENTRE[focus] && <circle cx={CENTRE[focus][0]} cy={CENTRE[focus][1]} r={3 / s} fill="#ffffff" pointerEvents="none" />}
-            </g>
-          </svg>
-        )}
+              </g>
+            </svg>
+          )}
 
-        {/* label pinned to the chosen place (tablets and computers) */}
-        {info && data && (
-          <div
-            className="pointer-events-none absolute z-10 hidden w-52 sm:block"
-            style={{
-              left: `${left}%`,
-              top: `${Math.min(80, Math.max(16, top))}%`,
-              transform: `translate(${flip ? "calc(-100% - 14px)" : "14px"}, -50%)`,
-              transition: reduce ? undefined : "left 450ms cubic-bezier(.2,.8,.2,1), top 450ms cubic-bezier(.2,.8,.2,1)",
-            }}
-            aria-hidden="true"
-            data-testid="map-label"
-          >
-            <div className="rounded-xl border border-white/70 bg-white/95 p-3 text-slate-900 shadow-lift">
-              <p className="text-sm font-bold leading-tight text-blue-950">{info.title}</p>
-              <p className="text-[11px] text-slate-500">{info.sub}</p>
-              <p className="mt-1.5 text-2xl font-extrabold leading-none text-[#b5232f] tabular-nums">{fmt(info.value, lang)}</p>
-              <p className="mt-1 text-xs text-slate-700">
-                {ne ? `पुरुष ${fmt(info.male, lang)} · महिला ${fmt(info.female, lang)}` : `Men ${fmt(info.male, lang)} · Women ${fmt(info.female, lang)}`}
-              </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{info.rank}</p>
+          {/* a small name tag pinned to the chosen place; the numbers are in the panel beside the map */}
+          {focus && data && CENTRE[focus] && (
+            <div
+              className="pointer-events-none absolute z-10 whitespace-nowrap"
+              style={{
+                left: `${tagLeft}%`,
+                top: `${tagTop}%`,
+                transform: `translate(-50%, ${tagBelow ? "14px" : "calc(-100% - 14px)"})`,
+                transition: reduce ? undefined : "left 380ms cubic-bezier(.22,.9,.24,1), top 380ms cubic-bezier(.22,.9,.24,1)",
+              }}
+              aria-hidden="true"
+              data-testid="map-label"
+            >
+              <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-950 shadow-lift">
+                {nameOf(focus)}
+                <span className="tabular-nums text-[#b5232f]">{fmt(valueOf(focus), lang)}</span>
+              </span>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* phones: the same details under the map, since a pinned label would cover it */}
-      <div className="mt-2 min-h-[64px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 sm:hidden" aria-hidden="true">
-        {info ? (
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold">{info.title}</p>
-              <p className="truncate text-[11px] text-blue-200">
-                {info.sub} · {info.rank}
+        {/* the details panel */}
+        <aside className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4" aria-label={ne ? "विवरण" : "Details"}>
+          {info ? (
+            <div data-testid="map-info">
+              <p className="text-lg font-bold leading-tight">{info.title}</p>
+              <p className="text-xs text-blue-300">{info.sub}</p>
+              <p className="mt-3 text-3xl font-extrabold leading-none tracking-tight tabular-nums text-[#ff8da0]">{fmt(shownValue, lang)}</p>
+              <p className="mt-1 text-xs text-blue-200">
+                {metric === "new" ? (ne ? "पहिलो पटकको श्रम स्वीकृति" : "first-time labour approvals") : ne ? "श्रम स्वीकृति" : "labour approvals"}
               </p>
+              <div className="mt-3">
+                <div className="flex h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span className="bg-[#5a8fd3] transition-[width] duration-500" style={{ width: `${100 - femaleShare}%` }} />
+                  <span className="bg-[#ff8da0] transition-[width] duration-500" style={{ width: `${femaleShare}%` }} />
+                </div>
+                <p className="mt-1.5 flex justify-between text-[11px] text-blue-200">
+                  <span>
+                    {ne ? "पुरुष" : "Men"} <b className="text-white tabular-nums">{fmt(info.male, lang)}</b>
+                  </span>
+                  <span>
+                    {ne ? "महिला" : "Women"} <b className="text-white tabular-nums">{fmt(info.female, lang)}</b>
+                  </span>
+                </p>
+              </div>
+              <p className="mt-2 text-[11px] font-semibold text-blue-300">{info.rank}</p>
             </div>
-            <p className="shrink-0 text-xl font-extrabold tabular-nums text-[#ff8da0]">{fmt(info.value, lang)}</p>
-          </div>
-        ) : (
-          <p className="py-2 text-xs text-blue-200">{ne ? "नक्सामा जिल्ला थिच्नुहोस्।" : "Tap a district on the map."}</p>
-        )}
-      </div>
+          ) : (
+            <div className="h-36 animate-pulse rounded-xl bg-white/5" aria-hidden="true" />
+          )}
 
-      <p className="sr-only" aria-live="polite">
-        {announce}
-      </p>
+          {data && (
+            <div className="border-t border-white/10 pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-300">
+                {provinceView ? (ne ? "सबैभन्दा धेरै · प्रदेश" : "Busiest provinces") : ne ? "सबैभन्दा धेरै · जिल्ला" : "Busiest districts"}
+              </p>
+              <ol className="mt-2 space-y-1">
+                {top5.map((id, i) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onPointerEnter={(e) => e.pointerType === "mouse" && setHover(id)}
+                      onPointerLeave={() => setHover(null)}
+                      onFocus={() => setHover(id)}
+                      onBlur={() => setHover(null)}
+                      onClick={() => open(id)}
+                      className={`group w-full rounded-lg px-2 py-1.5 text-left transition-colors ${focus === id ? "bg-white/12" : "hover:bg-white/8"}`}
+                    >
+                      <span className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="truncate font-semibold">
+                          <span className="mr-1.5 text-blue-300 tabular-nums">{digits(i + 1, lang)}</span>
+                          {nameOf(id)}
+                        </span>
+                        <span className="shrink-0 font-bold tabular-nums">{fmt(valueOf(id), lang)}</span>
+                      </span>
+                      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10">
+                        <span
+                          className="block h-full rounded-full bg-[linear-gradient(90deg,#3a74c4,#e23a55)] transition-[width] duration-700"
+                          style={{ width: `${(valueOf(id) / top5Max) * 100}%` }}
+                        />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
-      {data && (
-        <>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-blue-200">
-            <span className="flex items-center gap-1.5" aria-hidden="true">
-              {ne ? "कम" : "Fewer"}
-              <span className="h-2 w-28 rounded-full bg-[linear-gradient(90deg,rgb(26_60_105),rgb(58_116_196),rgb(215_38_61))]" />
-              {ne ? "धेरै" : "More"}
-            </span>
-            <label className="flex items-center gap-1.5">
-              <span>{ne ? "जिल्ला छान्नुहोस्" : "Choose a district"}</span>
+          {data && (
+            <label className="mt-auto block text-[11px] text-blue-200">
+              {ne ? "जिल्ला खोज्नुहोस्" : "Find a district"}
               <select
                 value={picked && DIST.has(picked) ? picked : ""}
                 onChange={(e) => {
@@ -567,9 +673,9 @@ export function MigrationMap() {
                   }
                   setPicked(id);
                 }}
-                className="min-h-8 max-w-[11rem] rounded-md border border-white/15 bg-[#12305a] px-1.5 text-white"
+                className="mt-1 block min-h-10 w-full rounded-lg border border-white/12 bg-[#12305a] px-2 text-xs font-semibold text-white"
               >
-                <option value="">{ne ? "— सबै —" : "— all —"}</option>
+                <option value="">{ne ? "— छान्नुहोस् —" : "— choose —"}</option>
                 {PROVINCES.map((p) => (
                   <optgroup key={p.id} label={ne ? p.ne : p.en}>
                     {DISTRICTS.filter((d) => d.province === p.id).map((d) => (
@@ -581,57 +687,70 @@ export function MigrationMap() {
                 ))}
               </select>
             </label>
-          </div>
+          )}
+        </aside>
+      </div>
 
-          <p className="mt-2 text-[11px] leading-relaxed text-blue-200/90">
-            {ne
-              ? "श्रम स्वीकृतिको संख्या, मानिसको होइन। भारतमा काम गर्न स्वीकृति चाहिँदैन, त्यसैले भारत जानेहरू यसमा छैनन्।"
-              : "Counts labour approvals, not people. Work in India needs no approval, so it is not included."}{" "}
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
+
+      {data && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 pt-3 text-[11px] text-blue-200">
+          <span className="flex items-center gap-2" aria-hidden="true">
+            {ne ? "कम" : "Fewer"}
+            <span className="h-1.5 w-32 rounded-full bg-[linear-gradient(90deg,rgb(26_60_105),rgb(58_116_196),rgb(215_38_61))]" />
+            {ne ? "धेरै" : "More"}
+          </span>
+          <span className="min-w-0 flex-1 text-right">
+            {ne ? "श्रम स्वीकृतिको संख्या, मानिसको होइन; भारत जानेहरू यसमा छैनन्।" : "Counts labour approvals, not people; work in India is not included."}{" "}
             {period && (
-              <>
-                {ne ? "स्रोत:" : "Source:"}{" "}
-                <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
-                  {period.kind === "month" ? (ne ? "वैदेशिक रोजगार विभागको मासिक प्रतिवेदन" : "DoFE monthly report") : ne ? "श्रम मन्त्रालयको वार्षिक प्रतिवेदन" : "Ministry of Labour annual report"}
-                </a>
+              <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
+                {period.kind === "month" ? (ne ? "स्रोत: वैदेशिक रोजगार विभाग" : "Source: DoFE") : ne ? "स्रोत: श्रम मन्त्रालय" : "Source: Ministry of Labour"}
                 {period.end_date ? (ne ? ` (${digits(period.end_date, lang)} सम्म)` : ` (to ${period.end_date})`) : ""}
-              </>
+              </a>
             )}
-          </p>
+          </span>
+        </div>
+      )}
 
-          <details className="mt-2 text-xs">
-            <summary className="cursor-pointer font-semibold text-blue-100 hover:text-white">
-              {ne ? "सबै जिल्लाको तालिका" : "Table of all districts"}
-            </summary>
-            <div className="mt-2 max-h-64 overflow-auto rounded-lg border border-white/10">
-              <table className="w-full text-left">
-                <caption className="sr-only">{ne ? "जिल्ला अनुसार श्रम स्वीकृति" : "Labour approvals by district"}</caption>
-                <thead className="sticky top-0 bg-[#12305a] text-blue-200">
-                  <tr>
-                    <th className="px-2 py-1.5">#</th>
-                    <th className="px-2 py-1.5">{ne ? "जिल्ला" : "District"}</th>
-                    <th className="px-2 py-1.5 text-right">{ne ? "जम्मा" : "Total"}</th>
-                    <th className="px-2 py-1.5 text-right">{ne ? "महिला" : "Women"}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...rows.values()]
-                    .sort((a, b) => b[key] - a[key])
-                    .map((r, i) => {
-                      const d = DIST.get(r.district);
-                      return (
-                        <tr key={r.district} className="border-t border-white/5">
-                          <td className="px-2 py-1 text-blue-300">{digits(i + 1, lang)}</td>
-                          <td className="px-2 py-1">{d ? (ne ? d.ne : d.en) : r.district}</td>
-                          <td className="px-2 py-1 text-right font-semibold">{fmt(r[key], lang)}</td>
-                          <td className="px-2 py-1 text-right text-blue-200">{fmt(metric === "new" ? r.new_female : r.all_female, lang)}</td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </>
+      {data && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer font-semibold text-blue-100 hover:text-white">
+            {ne ? "सबै ७७ जिल्लाको तालिका" : "Table of all 77 districts"}
+          </summary>
+          <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-white/10">
+            <table className="w-full text-left">
+              <caption className="sr-only">{ne ? "जिल्ला अनुसार श्रम स्वीकृति" : "Labour approvals by district"}</caption>
+              <thead className="sticky top-0 bg-[#12305a] text-blue-200">
+                <tr>
+                  <th className="px-2 py-1.5">#</th>
+                  <th className="px-2 py-1.5">{ne ? "जिल्ला" : "District"}</th>
+                  <th className="px-2 py-1.5">{ne ? "प्रदेश" : "Province"}</th>
+                  <th className="px-2 py-1.5 text-right">{ne ? "जम्मा" : "Total"}</th>
+                  <th className="px-2 py-1.5 text-right">{ne ? "महिला" : "Women"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...rows.values()]
+                  .sort((a, b) => b[key] - a[key])
+                  .map((r, i) => {
+                    const d = DIST.get(r.district);
+                    const p = d ? PROV.get(d.province) : undefined;
+                    return (
+                      <tr key={r.district} className="border-t border-white/5">
+                        <td className="px-2 py-1 text-blue-300">{digits(i + 1, lang)}</td>
+                        <td className="px-2 py-1">{d ? (ne ? d.ne : d.en) : r.district}</td>
+                        <td className="px-2 py-1 text-blue-200">{p ? (ne ? p.ne : p.en) : ""}</td>
+                        <td className="px-2 py-1 text-right font-semibold">{fmt(r[key], lang)}</td>
+                        <td className="px-2 py-1 text-right text-blue-200">{fmt(metric === "new" ? r.new_female : r.all_female, lang)}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
     </section>
   );

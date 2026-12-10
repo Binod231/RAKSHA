@@ -5,7 +5,7 @@ import { HoloResultCard } from "@/components/holo-result-card";
 // The map's outlines are about 45 KB, so they load after the headline and buttons are on screen.
 const MigrationMap = dynamic(() => import("@/components/migration-map").then((m) => m.MigrationMap), {
   ssr: false,
-  loading: () => <div className="aspect-[640/470] w-full animate-pulse rounded-3xl border border-white/10 bg-white/5" aria-hidden="true" />,
+  loading: () => <div className="aspect-[640/330] w-full animate-pulse rounded-[28px] border border-white/10 bg-white/5" aria-hidden="true" />,
 });
 import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import Link from "next/link";
@@ -129,8 +129,8 @@ export default function Home() {
       {/* Hero */}
       {/* The hero sits directly on the illustrated sky of the site background. */}
       <section className="relative z-10 px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
-        <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="rise">
+        <div className="space-y-10 sm:space-y-12">
+          <div className="rise max-w-3xl">
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.12]">{t(UI.tagline)}</h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
               {ne
@@ -169,8 +169,9 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. */}
-          <div className="w-full lg:-mr-6 xl:-mr-16">
+          {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. Wider than the text on
+              large screens, so the map can be big. */}
+          <div className="relative left-1/2 w-[min(78rem,calc(100vw-1.5rem))] -translate-x-1/2">
             <MigrationMap />
           </div>
         </div>
