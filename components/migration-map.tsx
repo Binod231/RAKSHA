@@ -46,9 +46,9 @@ const SLOTS: Record<"west" | "east", [number, number][]> = {
     [126, 312],
   ],
   east: [
-    [470, 46],
-    [470, 70],
-    [470, 94],
+    [470, 56],
+    [470, 80],
+    [470, 104],
   ],
 };
 const MAX_DESTINATIONS = 8; // at most 5 to the west and 3 to the east, one tidy column each
