@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { defaultPeriod, type DistrictCount, type Period } from "@/lib/migration";
-import type { CountryCount } from "@/lib/destinations";
+import type { CountryCount, ProvinceCountry } from "@/lib/destinations";
 import { hasPublicBackendConfiguration, publicClient } from "@/lib/server";
 
 // Labour approvals by district for the home-page map. Public figures only, from DoFE and the Ministry of Labour.
@@ -26,12 +26,19 @@ export async function GET(req: Request) {
   const period = (want && periods.find((p) => p.key === want)) || defaultPeriod(periods);
   if (!period) return NextResponse.json({ periods, period: null, districts: [], countries: [] }, { headers: cache });
   const cols = "new_male, new_female, new_total, all_male, all_female, all_total";
-  const [{ data }, { data: countries }] = await Promise.all([
+  const [{ data }, { data: countries }, { data: provinceCountries }] = await Promise.all([
     db.from("migration_districts").select(`district, ${cols}`).eq("period_key", period.key),
     db.from("migration_countries").select(`country, name_en, ${cols}`).eq("period_key", period.key).order("all_total", { ascending: false }),
+    db.from("migration_province_countries").select("province, country, name_en, rank, new_total").eq("period_key", period.key).order("rank"),
   ]);
   return NextResponse.json(
-    { periods, period: period.key, districts: (data ?? []) as DistrictCount[], countries: (countries ?? []) as CountryCount[] },
+    {
+      periods,
+      period: period.key,
+      districts: (data ?? []) as DistrictCount[],
+      countries: (countries ?? []) as CountryCount[],
+      provinceCountries: (provinceCountries ?? []) as ProvinceCountry[],
+    },
     { headers: cache },
   );
 }

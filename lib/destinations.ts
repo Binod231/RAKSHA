@@ -40,6 +40,8 @@ const LIST: [id: string, en: string, ne: string, side: Side, aliases?: string[]]
   ["united-kingdom", "United Kingdom", "बेलायत", "west", ["uk"]],
   ["germany", "Germany", "जर्मनी", "west"],
   ["seychelles", "Seychelles", "सेसेल्स", "west", ["republicofseychelles"]],
+  ["mauritius", "Mauritius", "मौरिसस", "west"],
+  ["afghanistan", "Afghanistan", "अफगानिस्तान", "west"],
   ["singapore", "Singapore", "सिंगापुर", "east"],
   ["china", "China", "चीन", "east"],
   ["hong-kong", "Hong Kong", "हङकङ", "east", ["hongkongsarchina"]],
@@ -84,6 +86,9 @@ export type CountryCount = {
   all_female: number;
   all_total: number;
 };
+
+/** One province's destinations for a year: its top 10 countries plus "others" (country "others"). */
+export type ProvinceCountry = { province: string; country: string; name_en: string; rank: number; new_total: number };
 
 /** Rows as DoFE prints them -> one row per country, with duplicate spellings added together. Largest first. */
 export function mergeCountries(rows: (Omit<CountryCount, "country" | "name_en"> & { name: string })[]): CountryCount[] {

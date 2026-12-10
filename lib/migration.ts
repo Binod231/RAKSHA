@@ -134,9 +134,12 @@ export function ranks(values: Record<string, number>): Record<string, number> {
   return out;
 }
 
-/** The period shown first: the latest month, or the latest year if there is no month. */
+/**
+ * The period shown first: the latest year, because only the annual report breaks destinations down by province, so
+ * only there do the map's flight lines change with the place chosen. The latest month when there is no year.
+ */
 export function defaultPeriod(periods: Period[]): Period | undefined {
   const by = (kind: Period["kind"]) =>
     periods.filter((p) => p.kind === kind).sort((a, b) => (b.end_date ?? "").localeCompare(a.end_date ?? ""))[0];
-  return by("month") ?? by("year");
+  return by("year") ?? by("month");
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { DISTRICTS, PROVINCES, type ProvinceId } from "@/lib/districts";
-import { destinationName, destinationOf, type CountryCount } from "@/lib/destinations";
+import { destinationName, destinationOf, type CountryCount, type ProvinceCountry } from "@/lib/destinations";
 import { centroid } from "@/lib/geo";
 import { byProvince, ranks, type DistrictCount, type Metric, type Period } from "@/lib/migration";
 import { DISTRICT_PATHS, MAP_SIZE, PROVINCE_PATHS, type Box } from "@/lib/nepal-map";
@@ -11,16 +11,19 @@ import { useLang } from "./lang";
 /**
  * Interactive map of labour approvals, from DoFE's monthly reports and the Ministry of Labour's annual report.
  * - Hover or tap a district: it lifts out of the map, the rest dims, and a tag with its name and number is pinned to it.
- * - Flight lines run from the chosen district (or the middle of Nepal) to the top destination countries, which sit in
- *   the empty corners of the drawing so they never cover a district. Thicker lines mean more workers.
- *   DoFE publishes destinations for the whole country only, not by district, and the map says so.
+ * - Flight lines run to the top destination countries, which sit in the empty corners of the drawing so they never
+ *   cover a district. Thicker lines mean more workers. Destinations are never published by district, so:
+ *   - for a year, they come from the ministry's table by province: hovering a district or province shows that
+ *     province's own destinations, and the lines start from the middle of the province;
+ *   - for a month, DoFE publishes only national figures: the lines start from the middle of Nepal and do not change
+ *     with the place chosen.
  * - Province view: tap a province to zoom into its districts.
  * - When nobody is using it, the map tours the busiest districts. It pauses on hover, touch or keyboard focus, only
  *   runs while on screen, and is off when the phone asks for reduced motion (so are the planes).
  * - Keyboard: arrow keys move through the places by rank, Enter zooms into the province, Escape goes back.
  *   A screen reader hears each choice, and the table under the map has every number.
  */
-type Data = { periods: Period[]; period: string | null; districts: DistrictCount[]; countries?: CountryCount[] };
+type Data = { periods: Period[]; period: string | null; districts: DistrictCount[]; countries?: CountryCount[]; provinceCountries?: ProvinceCountry[] };
 const DIST = new Map(DISTRICTS.map((d) => [d.id, d]));
 const PROV = new Map(PROVINCES.map((p) => [p.id, p]));
 const CENTRE: Record<string, [number, number]> = Object.fromEntries([
@@ -227,22 +230,34 @@ export function MigrationMap() {
   const shownTotal = useCountUp(total, reduce);
   const provinceView = view === "province" && !zoom;
 
+  // Which place the destinations describe: the province of the chosen place when the period has destinations by
+  // province, otherwise all of Nepal. Never a district: that breakdown is not published.
+  const byProvinceData = (data?.provinceCountries?.length ?? 0) > 0;
+  const focusNow = hover ?? picked ?? tour;
+  const scope: ProvinceId | null = byProvinceData
+    ? ((focusNow && (DIST.get(focusNow)?.province ?? (PROV.has(focusNow as ProvinceId) ? (focusNow as ProvinceId) : null))) || zoom)
+    : null;
+
   // The top destinations that have a side of the map, each given a free label slot on its side.
   const destinations = useMemo(() => {
+    const source: { country: string; name_en: string; value: number }[] = byProvinceData
+      ? (data?.provinceCountries ?? []).filter((r) => r.province === scope).map((r) => ({ country: r.country, name_en: r.name_en, value: r.new_total }))
+      : (data?.countries ?? []).map((r) => ({ country: r.country, name_en: r.name_en, value: r[key] }));
+    // shares are of the whole place, "others" included; the rows add up to its total (checked when loaded)
+    const all = source.reduce((n, r) => n + r.value, 0);
+    const others = source.find((r) => r.country === "others")?.value ?? 0;
     const free = { west: [...SLOTS.west], east: [...SLOTS.east] };
-    const out: { row: CountryCount; value: number; share: number; dot: [number, number]; side: "west" | "east" }[] = [];
-    const sorted = [...(data?.countries ?? [])].sort((a, b) => b[key] - a[key]);
-    // the country rows add up to the report total (checked when stored), so shares can be taken from them
-    const all = sorted.reduce((n, r) => n + r[key], 0);
-    for (const row of sorted) {
-      if (out.length >= MAX_DESTINATIONS) break;
+    const list: { row: { country: string; name_en: string }; value: number; share: number; dot: [number, number]; side: "west" | "east" }[] = [];
+    for (const row of [...source].sort((a, b) => b.value - a.value)) {
+      if (list.length >= MAX_DESTINATIONS || row.country === "others") continue;
       const side = destinationOf(row.country).side ?? destinationOf(row.name_en).side;
-      if (!side || !free[side].length || row[key] <= 0) continue;
-      out.push({ row, value: row[key], share: all > 0 ? row[key] / all : 0, dot: free[side].shift()!, side });
+      if (!side || !free[side].length || row.value <= 0) continue;
+      list.push({ row, value: row.value, share: all > 0 ? row.value / all : 0, dot: free[side].shift()!, side });
     }
-    return out;
-  }, [data, key]);
-  const topShare = destinations[0]?.share || 1;
+    return { list, others };
+  }, [data, key, byProvinceData, scope]);
+  const destList = destinations.list;
+  const topShare = destList[0]?.share || 1;
 
   // What the arrow keys and the tour move through, busiest first.
   const order = useMemo(() => {
@@ -266,7 +281,7 @@ export function MigrationMap() {
     return () => clearInterval(id);
   }, [reduce, onScreen, data, picked, order]);
 
-  const focus = hover ?? picked ?? tour;
+  const focus = focusNow;
   const isDistrict = !!focus && DIST.has(focus);
   const nameOf = useCallback(
     (id: string) => {
@@ -381,9 +396,19 @@ export function MigrationMap() {
 
   // Flight lines start at the chosen place, or the middle of Nepal. They are drawn in screen units, unzoomed,
   // and hidden while a province is zoomed in, so the labels never cover a district.
-  const showFlights = !zoom && destinations.length > 0;
-  const origin = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : NEPAL_MIDDLE;
-  const flightKey = `${focus ?? "nepal"}-${metric}-${data?.period}`;
+  const showFlights = !zoom && destList.length > 0;
+  const origin = scope ? toScreen(CENTRE[scope]) : NEPAL_MIDDLE;
+  const flightKey = `${scope ?? "nepal"}-${metric}-${data?.period}`;
+  const scopeName = scope ? (ne ? `${PROV.get(scope)!.ne} प्रदेश` : `${PROV.get(scope)!.en} Province`) : ne ? "सम्पूर्ण नेपाल" : "All of Nepal";
+  const destHeading = byProvinceData
+    ? ne
+      ? `${scopeName}का प्रमुख गन्तव्य · पहिलो पटक`
+      : `Top destinations from ${scopeName} · first time`
+    : ne
+      ? "प्रमुख गन्तव्य · सम्पूर्ण नेपाल"
+      : "Top destinations · all of Nepal";
+  const othersText =
+    destinations.others > 0 ? (ne ? `अन्य देश ${fmt(destinations.others, lang)}` : `Other countries ${fmt(destinations.others, lang)}`) : "";
 
   // The name tag sits just above the chosen place and stays inside the map.
   const [fx, fy] = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : [0, 0];
@@ -613,7 +638,7 @@ export function MigrationMap() {
               {/* flight lines to the destination countries, in unzoomed screen units */}
               {showFlights && (
                 <g key={flightKey} pointerEvents="none">
-                  {destinations.map((d, i) => {
+                  {destList.map((d, i) => {
                     const on = hoverDest === d.row.country;
                     const dim = hoverDest && !on;
                     const path = arc(origin, d.dot);
@@ -651,15 +676,25 @@ export function MigrationMap() {
         )}
 
         {/* destination labels in the empty corners (tablets and computers) */}
+        {data && byProvinceData && !scope && !zoom && (
+          <p
+            className="pointer-events-none absolute hidden whitespace-nowrap rounded-full border border-white/12 bg-[#0b2649]/90 px-3 py-1 text-[11px] font-semibold text-blue-100 sm:block"
+            style={{ right: "1.5%", top: `${(SLOTS.east[0][1] / MAP_SIZE.height) * 100}%`, transform: "translateY(-50%)" }}
+          >
+            {ne ? "जिल्ला वा प्रदेशमा माउस राख्नुहोस्: त्यस प्रदेशका गन्तव्य देखिन्छ" : "Hover over a district or province to see where its people went"}
+          </p>
+        )}
         {data && showFlights && (
           <div className="pointer-events-none absolute inset-0 hidden sm:block">
             <p
-              className="absolute whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-300"
+              className="absolute whitespace-nowrap text-right text-[10px] font-semibold uppercase leading-snug tracking-[0.1em] text-blue-300"
               style={{ right: "1.5%", top: `${((SLOTS.east[0][1] - 20) / MAP_SIZE.height) * 100}%`, transform: "translateY(-50%)" }}
+              data-testid="map-dest-heading"
             >
-              {ne ? "प्रमुख गन्तव्य · सम्पूर्ण नेपाल" : "Top destinations · all of Nepal"}
+              {destHeading}
+              {othersText && <span className="ml-2 normal-case tracking-normal text-blue-200/80">· {othersText}</span>}
             </p>
-            {destinations.map((d) => {
+            {destList.map((d) => {
               const on = hoverDest === d.row.country;
               return (
                 <button
@@ -709,13 +744,11 @@ export function MigrationMap() {
       </div>
 
       {/* phones: the destinations as one scrollable row, since labels on a small map would be too small */}
-      {data && destinations.length > 0 && (
+      {data && destList.length > 0 && (
         <div className="mt-3 sm:hidden">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-300">
-            {ne ? "प्रमुख गन्तव्य · सम्पूर्ण नेपाल" : "Top destinations · all of Nepal"}
-          </p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-300">{destHeading}</p>
           <ul className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {destinations.map((d) => (
+            {destList.map((d) => (
               <li key={d.row.country} className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs font-bold">
                 {destinationName(d.row, ne)} <span className="tabular-nums text-[#ffb3c0]">{fmt(d.value, lang)}</span>
               </li>
@@ -736,10 +769,18 @@ export function MigrationMap() {
             {ne ? "धेरै" : "More"}
           </span>
           <span className="min-w-0 flex-1 text-right">
-            {ne
-              ? "श्रम स्वीकृतिको संख्या, मानिसको होइन; भारत जानेहरू यसमा छैनन्। गन्तव्य देश सम्पूर्ण नेपालको हो, जिल्ला अनुसार प्रकाशित छैन।"
-              : "Counts labour approvals, not people; work in India is not included. Destinations are for all of Nepal; DoFE does not publish them by district."}{" "}
-            {data.countries && data.countries.length === 0 && (ne ? "यो अवधिको गन्तव्य विवरण छैन। " : "No destination figures for this period. ")}
+            {ne ? "श्रम स्वीकृतिको संख्या, मानिसको होइन; भारत जानेहरू यसमा छैनन्। " : "Counts labour approvals, not people; work in India is not included. "}
+            {byProvinceData
+              ? ne
+                ? "गन्तव्य प्रदेश अनुसार, पहिलो पटकको स्वीकृति (वार्षिक प्रतिवेदनको तालिका ३.२); जिल्ला अनुसार गन्तव्य प्रकाशित छैन। "
+                : "Destinations are by province, first-time approvals (annual report, Table 3.2); they are not published by district. "
+              : (data.countries?.length ?? 0) > 0
+                ? ne
+                  ? "मासिक गन्तव्य सम्पूर्ण नेपालको मात्र प्रकाशित हुन्छ। "
+                  : "Monthly destinations are published for all of Nepal only. "
+                : ne
+                  ? "यो अवधिको गन्तव्य विवरण छैन। "
+                  : "No destination figures for this period. "}
             {period && (
               <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
                 {period.kind === "month" ? (ne ? "स्रोत: वैदेशिक रोजगार विभाग" : "Source: DoFE") : ne ? "स्रोत: श्रम मन्त्रालय" : "Source: Ministry of Labour"}
@@ -787,6 +828,32 @@ export function MigrationMap() {
                 </tbody>
               </table>
             </div>
+            {byProvinceData && (
+              <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
+                <table className="w-full text-left">
+                  <caption className="sr-only">{ne ? "प्रदेश अनुसार प्रमुख गन्तव्य, पहिलो पटकको श्रम स्वीकृति" : "Top destinations by province, first-time labour approvals"}</caption>
+                  <thead className="sticky top-0 bg-[#12305a] text-blue-200">
+                    <tr>
+                      <th className="px-2 py-1.5">{ne ? "प्रदेश" : "Province"}</th>
+                      <th className="px-2 py-1.5">{ne ? "देश" : "Country"}</th>
+                      <th className="px-2 py-1.5 text-right">{ne ? "पहिलो पटक" : "First time"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(data.provinceCountries ?? []).map((r) => {
+                      const p = PROV.get(r.province as ProvinceId);
+                      return (
+                        <tr key={`${r.province}-${r.country}`} className={`border-t border-white/5 ${r.rank === 1 ? "border-t-white/15" : ""}`}>
+                          <td className="px-2 py-1 text-blue-200">{r.rank === 1 && p ? (ne ? p.ne : p.en) : ""}</td>
+                          <td className="px-2 py-1">{r.country === "others" ? (ne ? "अन्य" : "Others") : destinationName(r, ne)}</td>
+                          <td className="px-2 py-1 text-right font-semibold">{fmt(r.new_total, lang)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {data.countries && data.countries.length > 0 && (
               <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
                 <table className="w-full text-left">

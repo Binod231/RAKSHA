@@ -66,10 +66,10 @@ describe("totals", () => {
   it("ranks largest first and lets ties share a rank", () => {
     assert.deepEqual(ranks({ a: 5, b: 9, c: 5, d: 1 }), { b: 1, a: 2, c: 2, d: 4 });
   });
-  it("shows the latest month first, and a year only when there is no month", () => {
+  it("shows the latest year first (it has destinations by province), and the latest month when there is no year", () => {
     const p = (key: string, kind: Period["kind"], end: string) => ({ key, kind, end_date: end }) as Period;
-    assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15"), p("bs-2083-05", "month", "2026-09-16"), p("bs-2083-06", "month", "2026-10-17")])?.key, "bs-2083-06");
-    assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15")])?.key, "fy-2080-81");
+    assert.equal(defaultPeriod([p("fy-2079-80", "year", "2023-07-16"), p("fy-2080-81", "year", "2024-07-15"), p("bs-2083-06", "month", "2026-10-17")])?.key, "fy-2080-81");
+    assert.equal(defaultPeriod([p("bs-2083-05", "month", "2026-09-16"), p("bs-2083-06", "month", "2026-10-17")])?.key, "bs-2083-06");
   });
 });
 
