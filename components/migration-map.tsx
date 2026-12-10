@@ -441,8 +441,8 @@ export function MigrationMap() {
         setHoverDest(null);
       }}
     >
-      {/* header: question on the left, the national total on the right */}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      {/* header: the question on the left (it may wrap), the total pinned to the right; stacked on phones */}
+      <div className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a6d3b]">
             {ne ? "वैदेशिक रोजगार · श्रम स्वीकृति" : "Foreign employment · labour approvals"}
@@ -451,11 +451,11 @@ export function MigrationMap() {
             {ne ? "कुन जिल्लाबाट कति जना, कुन देश गए?" : "How many went abroad, from where, to where?"}
           </h2>
         </div>
-        <div className="text-right">
+        <div className="sm:text-right">
           <p className="text-4xl font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl" data-testid="map-total">
             {fmt(shownTotal, lang)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 whitespace-nowrap text-xs text-slate-500">
             {metric === "new" ? (ne ? "पहिलो पटकको स्वीकृति" : "first-time approvals") : ne ? "जम्मा स्वीकृति" : "total approvals"}
             {period ? ` · ${ne ? period.label_ne : period.label_en}` : ""}
           </p>
