@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Disclaimer } from "./disclaimer";
 import { useLang } from "./lang";
 import { Logo } from "./logo";
+import { FooterSkylineArt } from "./nepal-scene";
 
 export function Footer() {
   const { lang } = useLang();
@@ -28,8 +29,10 @@ export function Footer() {
     </div>
   );
   return (
-    <footer className="bg-[#081f3f] text-blue-100 print:hidden">
-      <div className="h-1 bg-gradient-to-r from-accent via-accent to-blue-700" aria-hidden="true" />
+    <footer className="mt-12 bg-[#081f3f] text-blue-100 print:hidden">
+      <div className="bg-[#0a2347]">
+        <FooterSkylineArt />
+      </div>
       <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 space-y-3 md:col-span-1">
           <Logo tone="light" sub={ne ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />

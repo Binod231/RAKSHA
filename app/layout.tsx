@@ -1,6 +1,6 @@
 import { DisplayProvider } from "@/components/display";
 import { NepalSky } from "@/components/nepal-scene";
-import { FooterSkyline, PageSheet } from "@/components/page-sheet";
+import { PageSheet } from "@/components/page-sheet";
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
@@ -52,7 +52,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="content" className="mx-auto w-full max-w-5xl flex-1 px-3 pt-6 sm:px-4 sm:pt-8">
             <PageSheet>{children}</PageSheet>
           </main>
-          <FooterSkyline />
           <Footer />
           </DisplayProvider>
         </LangProvider>

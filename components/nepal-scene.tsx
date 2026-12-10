@@ -149,3 +149,88 @@ export function NepalSkyline({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+/**
+ * The footer band: the Himal with snow, and Nepal's buildings across the width (Newari houses, Dharahara, Swayambhu,
+ * a Pashupati-style pagoda and Janaki Mandir). No worker or plane, so it does not repeat the story band on the home page.
+ */
+export function FooterSkylineArt() {
+  const line = { fill: "#0b2649", stroke: "#e8f0fa", strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+  return (
+    <svg aria-hidden="true" className="block h-[150px] w-full sm:h-[200px]" viewBox="0 0 1280 220" preserveAspectRatio="xMidYMax slice">
+      <path d="M0 140 L90 95 L150 118 L250 50 L320 98 L420 30 L490 82 L590 45 L660 92 L760 40 L840 96 L940 52 L1020 100 L1120 60 L1200 104 L1280 80 V200 H0Z" fill="#1d4d8c" opacity="0.5" />
+      <path d="M250 50 L272 68 L286 62 L300 80 M420 30 L444 50 L458 44 L474 64 M760 40 L782 58 L796 52 L810 70 M1120 60 L1140 76 L1153 71 L1166 86" fill="none" stroke="#e8f0fa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.75" />
+      <path d="M0 165 Q160 135 320 160 T640 152 T960 158 T1280 150 V200 H0Z" fill="#0f3260" />
+      <g {...line}>
+        {/* Newari house */}
+        <rect x="30" y="150" width="70" height="50" />
+        <path d="M20 150 L110 150 L97 130 L33 130Z" />
+        {/* Dharahara */}
+        <rect x="140" y="172" width="40" height="28" />
+        <path d="M146 172 L174 172 L170 56 L150 56Z" />
+        <rect x="147" y="46" width="26" height="10" />
+        <rect x="152" y="26" width="16" height="20" />
+        <path d="M150 26 A10 10 0 0 1 170 26Z" />
+        {/* Swayambhu */}
+        <rect x="215" y="186" width="170" height="14" />
+        <rect x="226" y="176" width="148" height="10" />
+        <path d="M236 176 A64 64 0 0 1 364 176Z" />
+        <rect x="287" y="92" width="26" height="20" />
+        <path d="M289 92 L311 92 L305 52 L295 52Z" />
+        <path d="M291 52 Q300 42 309 52Z" />
+        {/* pagoda */}
+        <rect x="440" y="182" width="96" height="18" />
+        <rect x="454" y="162" width="68" height="20" />
+        <path d="M430 162 L546 162 L522 142 L454 142Z" />
+        <rect x="468" y="126" width="40" height="16" />
+        <path d="M450 126 L526 126 L506 108 L470 108Z" />
+        {/* houses */}
+        <rect x="590" y="156" width="60" height="44" />
+        <path d="M580 156 L660 156 L648 138 L592 138Z" />
+        {/* Janaki Mandir */}
+        <rect x="700" y="110" width="20" height="90" />
+        <path d="M698 110 A12 12 0 0 1 722 110Z" />
+        <rect x="852" y="110" width="20" height="90" />
+        <path d="M850 110 A12 12 0 0 1 874 110Z" />
+        <rect x="718" y="150" width="136" height="50" />
+        <path d="M761 150 A25 25 0 0 1 811 150Z" />
+        <path d="M730 150 A7 7 0 0 1 744 150Z M828 150 A7 7 0 0 1 842 150Z" />
+        {/* second pagoda and houses */}
+        <rect x="920" y="168" width="70" height="32" />
+        <path d="M908 168 L1002 168 L984 150 L926 150Z" />
+        <rect x="936" y="134" width="38" height="16" />
+        <path d="M922 134 L988 134 L972 118 L938 118Z" />
+        <rect x="1040" y="150" width="80" height="50" />
+        <path d="M1030 150 L1130 150 L1115 128 L1045 128Z" />
+        <rect x="1160" y="160" width="64" height="40" />
+        <path d="M1150 160 L1234 160 L1222 142 L1162 142Z" />
+      </g>
+      <g fill="none" stroke="#e8f0fa" strokeWidth="2.5" strokeLinecap="round">
+        <path d="M160 16 V2 M300 42 V28 M488 108 V94 M955 118 V106 M786 125 V112" />
+        <path d="M291 104 q4 -3 8 0 M302 104 q4 -3 8 0" />
+        <path d="M300 46 Q262 110 226 176 M300 46 Q338 110 374 176" strokeWidth="1.4" opacity="0.8" />
+        <path d="M745 200 V180 A9 9 0 0 1 763 180 V200 M777 200 V176 A9 9 0 0 1 795 176 V200 M809 200 V180 A9 9 0 0 1 827 180 V200" />
+      </g>
+      <g>
+        <rect x="42" y="164" width="12" height="12" fill="#e8f0fa" />
+        <rect x="76" y="164" width="12" height="12" fill="#8fb2e3" />
+        <rect x="157" y="80" width="6" height="10" fill="#e8f0fa" />
+        <rect x="157" y="120" width="6" height="10" fill="#8fb2e3" />
+        <rect x="478" y="166" width="20" height="16" fill="#f3c98b" />
+        <rect x="602" y="168" width="12" height="12" fill="#e8f0fa" />
+        <rect x="628" y="168" width="12" height="12" fill="#8fb2e3" />
+        <rect x="1054" y="164" width="14" height="14" fill="#e8f0fa" />
+        <rect x="1092" y="164" width="14" height="14" fill="#8fb2e3" />
+        <rect x="1174" y="172" width="12" height="12" fill="#e8f0fa" />
+        <rect x="264" y="76" width="5" height="7" fill="#d7263d" />
+        <rect x="252" y="100" width="5" height="7" fill="#f3c98b" />
+        <rect x="240" y="124" width="5" height="7" fill="#e8f0fa" />
+        <rect x="331" y="76" width="5" height="7" fill="#8fb2e3" />
+        <rect x="343" y="100" width="5" height="7" fill="#d7263d" />
+        <rect x="355" y="124" width="5" height="7" fill="#f3c98b" />
+      </g>
+      <rect x="0" y="200" width="1280" height="20" fill="#081f3f" />
+      <line x1="0" y1="200" x2="1280" y2="200" stroke="#e8f0fa" strokeWidth="2.5" />
+    </svg>
+  );
+}
