@@ -42,12 +42,26 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 8. The agency named in the contract is checked against **DoFE's public register of 1,782 recruitment agencies**, by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, renewal expired).
 9. If the photo is a **work permit or visa** instead of a contract, Raksha says so and sends the worker to the permit check: a permit has no terms to analyse, and only DoFE can say whether it is genuine.
 10. Signed-in users keep a history and can create a read-only **share link** for family.
+11. **Made for people who cannot read well, or cannot see.** See the next section.
+
+**For workers who read slowly, or not at all, and for blind users**
+| Feature | What it does |
+|---|---|
+| **Listen** | A large button on the verdict reads the verdict, the money and the three main problems aloud. A button on each red flag reads why it matters and what to do. It uses the phone's own speech voice, so nothing is sent to a server. It prefers a Nepali voice and falls back to a Hindi voice (same script), saying so on screen. With neither, it shows one clear message instead of silent buttons. |
+| **One-glance verdict** | A large panel with one icon shape per outcome (check, triangle, cross), the headline, and one line with the red-flag count and the money. Colour is never the only signal. |
+| **Screen readers** | Focus moves to the verdict when a result appears, progress and file selection are announced, and question groups are labelled. |
+| **Voice permit check** | On `/verify` each question can be read aloud and answered with a large Yes, No or Not sure button. "Not sure" is never counted as safe: it gives a "be careful" result and lists what to find out. |
+| **Photo check** | After a photo is chosen, the browser looks at it on the device and warns if it is dark, small or may be blurry, while it is easy to retake. It only warns and never blocks. The blur limit was set from real sample pages at different blur levels. It cannot tell whether a page is cut off. |
+| **Text size and Simple view** | Three text sizes and a Simple view switch, remembered on the device. Simple view keeps the verdict, the money and what to do, and hides the legal explanation, quoted clause, sources, key-terms table and translation. It changes layout only, not wording. |
+| **Send to family** | One tap sends the verdict and the money to WhatsApp, or through the phone's share menu. The message has no names and no contract text. |
+
+Not done: live camera guidance, audio sharing (it would need a paid server-side voice), and other Nepali languages. Voice quality depends on the phone; we tested the buttons with a simulated speech engine and have not yet heard them on real phones or with a real screen reader.
 
 **Other pages**
 
 | Page | What it does |
 |---|---|
-| `/verify` | "Is my permit a scam?": seven yes/no questions find warning signs of fake permits and job scams, each tied to the Foreign Employment Act or to DoFE's FEIMS system. It never says a permit is genuine. It explains how to confirm with DoFE: phone lines, your own FEIMS login, the agency search, the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so. |
+| `/verify` | "Is my permit a scam?": seven questions (Yes, No or Not sure, each readable aloud) find warning signs of fake permits and job scams, each tied to the Foreign Employment Act or to DoFE's FEIMS system. It never says a permit is genuine. It explains how to confirm with DoFE: phone lines, your own FEIMS login, the agency search, the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so. |
 | `/agencies` | Search DoFE's recruitment agencies (1,782), approved medical centres (223), orientation training centres (140) and insurers (20), plus the feed of recent status changes. |
 | `/demo/bad`, `/demo/risky`, `/demo/good` | Three synthetic contracts, no sign-in needed. The agency section is a live search of the real register. |
 | `/impact` | Aggregate counts only: contracts checked, red flags found, most common flags. No files, names or contract text. |
@@ -152,11 +166,11 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 81 unit tests, no AWS credentials needed
+npm test            # 97 unit tests, no AWS credentials needed
 npm run build
 ```
 
-The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, and the permit scam questions. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI. Lighthouse (mobile, home page, 8 Dec 2026): performance 97, accessibility 100, best practices 100, SEO 100.
+The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, the permit scam questions (including "Not sure"), the speech text and voice choice, and the photo check. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI. Lighthouse (mobile, production home page, 10 Dec 2026): performance 95, accessibility 100, best practices 100, SEO 100. The sample result page `/demo/bad` scored performance 89 on preview, accessibility 100, best practices 100.
 
 Scripts:
 
@@ -194,6 +208,7 @@ Translated contracts take 17 to 35 seconds. This is a small test set built by us
 
 - English and Malay are read directly and reliably in our tests. Other languages are read through machine translation by three models: it works on our Arabic, Korean and Nepali tests but is less reliable than direct reading, and weak on Hebrew. Such contracts are never rated "safe", the translation is shown, and heavy disagreement between readers is reported. Real scanned or photographed contracts in other scripts are untested and are likely to be harder than our clean synthetic pages. The translated route uses 3 readers, so it costs more and takes 17 to 35 seconds.
 - Extraction by a language model can be wrong. Every result shows quoted text and the app tells users to verify.
+- Listening depends on the voices installed on the phone. A phone with no Nepali or Hindi voice gets a message instead of audio. Accessibility was checked with Lighthouse and a simulated speech engine, not with TalkBack, VoiceOver or NVDA, and not yet with blind or low-literacy users.
 - Rules cover a limited set of well-sourced checks, so "no red flags" does not mean a contract is safe.
 - Agency status is read live from DoFE at check time and refreshed every 6 hours. DoFE has no notification feed, so this is not an instant push. If DoFE is unreachable the app uses its last copy and says so. If DoFE changes its website's internal lookup, the sync fails visibly in GitHub Actions and the app keeps its last copy.
 - GitHub pauses scheduled workflows in repositories with no activity for 60 days.
