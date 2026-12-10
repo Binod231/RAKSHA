@@ -67,6 +67,16 @@ Not done: live camera guidance, audio sharing (it would need a paid server-side 
 | `/impact` | Aggregate counts only: contracts checked, red flags found, most common flags. No files, names or contract text. |
 | `/rules` | Every rule with its source. |
 
+**Where workers come from, and where they go (home page).** An interactive map of Nepal's 77 districts and 7 provinces, shaded by labour approvals. Hover or tap a district: it lifts out of the map with its name and number. Province view zooms into a province's districts. Flight lines run to the top destination countries, with planes on the biggest routes. Arrow keys move through places by rank; the table under the map has every number. All figures are official:
+
+| Data | Source | Detail |
+|---|---|---|
+| Approvals by district, 2080/81 | Ministry of Labour, *Nepal Labour Migration Report 2024*, Annex 5 (FEIMS) | first-time and all approvals, men and women |
+| Destinations by province, 2080/81 | Same report, Table 3.2 | each province's top 10 countries plus "others", first-time approvals |
+| Approvals by district and destination, each month | DoFE monthly progress reports (district-wise and country-wise tables) | destinations for all of Nepal only |
+
+Every table is accepted only if its rows add up to the report's own total. Destinations are never published by district, so the map shows a province's destinations for a year and national destinations for a month, and says which. Counts are labour approvals, not people, and leave out work in India, which needs no approval. A daily job (`.github/workflows/sync-migration.yml`) looks for new DoFE monthly reports, reads both tables with `scripts/migration/fetch-dofe.py`, and sends them to `/api/sync?part=migration`, which checks them again before storing. The annual province table is read by hand with `scripts/migration/parse-annual-provinces.py` when a new report comes out. District-level destinations would need DoFE to release a district-by-country table (for example under the Right to Information Act).
+
 **Kept current with DoFE.** Each agency check asks DoFE's own site first (4 s timeout), so the status is read at that moment. If DoFE is slow or down, the app falls back to its last copy and says so on screen. Anything that changed is written back. A scheduled GitHub Actions job (every 6 hours, `.github/workflows/sync-dofe.yml`) calls the secret-protected `/api/sync` endpoint, refreshes the whole register and the provider lists, and records every new record and every status change in `agency_changes`. Amplify Gen 3 has no built-in scheduler, so the schedule lives outside the backend, as the Amplify guidance recommends.
 
 ## Architecture and Amplify mapping
@@ -170,11 +180,11 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 97 unit tests, no AWS credentials needed
+npm test            # 114 unit tests, no AWS credentials needed
 npm run build
 ```
 
-The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, the permit scam questions (including "Not sure"), the speech text and voice choice, and the photo check. A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI. Lighthouse (mobile, production home page, 10 Dec 2026): performance 95, accessibility 100, best practices 100, SEO 100. The sample result page `/demo/bad` scored performance 89 on preview, accessibility 100, best practices 100.
+The tests cover the rules engine (including the NPR 10,000 cap at exactly 10,000 and 10,001), the money card, agency matching, input validation, the parsing and repair of the model's answer, the merge of the three readers, the permit scam questions (including "Not sure"), the speech text and voice choice, the photo check, and the migration data (all 77 districts, totals that must add up, DoFE's spellings of districts and countries, the real Asoj 2083 tables as a fixture). A separate workflow (`uptime.yml`) checks the live site every 30 minutes and does not call the AI. Lighthouse (mobile, production home page, 10 Dec 2026): performance 95, accessibility 100, best practices 100, SEO 100. The sample result page `/demo/bad` scored performance 89 on preview, accessibility 100, best practices 100.
 
 Scripts:
 
@@ -183,6 +193,9 @@ Scripts:
 | `scripts/check-rls.mjs` | Signs up two throwaway users and verifies row level security. Run on local or preview only. |
 | `scripts/eval/run.mjs` | Evaluation on 12 synthetic documents (below). |
 | `scripts/import-agencies.mjs`, `scripts/import-providers.mjs` | Regenerate a migration from DoFE's public lists. |
+| `scripts/migration/fetch-dofe.py` | Finds new DoFE monthly reports and reads their district and country tables (`--parse report.pdf` to inspect one). |
+| `scripts/migration/parse-annual-provinces.py` | Reads Table 3.2 (destinations by province) from the ministry's annual report. |
+| `scripts/migration/build-map.py` | Rebuilds the district and province outlines (`lib/nepal-map.ts`) and names (`lib/districts.ts`) from open data. |
 | `scripts/samples/*.html` | Sources of the PDFs in `public/samples/`. |
 
 ## Cost
@@ -223,6 +236,10 @@ Translated contracts take 17 to 35 seconds. This is a small test set built by us
 ## Privacy
 
 See [/privacy](https://raksha.amplify.app/privacy) in the app. In short: the uploaded file is held in memory for one request and never stored; only the result is saved, and the owner can delete it (and its share link) from the result page. Bedrock does not share prompts or outputs with model providers or use them for training, [according to AWS](https://repost.aws/knowledge-center/amazon-bedrock-model-data-use).
+
+## Map data credits
+
+District and province boundaries: [openknowledgenp/localboundaries](https://github.com/openknowledgenp/localboundaries) (MIT). Nepali and English names: [open-admin-data/nepal-administrative-divisions](https://github.com/open-admin-data/nepal-administrative-divisions) (CC BY 4.0).
 
 ## License
 
