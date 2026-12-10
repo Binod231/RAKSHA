@@ -882,6 +882,17 @@ export function MigrationMap() {
               </div>
             )}
           </div>
+          <p className="mt-2 text-[10px] text-blue-300/80">
+            {ne ? "नक्साको सीमा:" : "Map boundaries:"}{" "}
+            <a className="underline" href="https://github.com/openknowledgenp/localboundaries" target="_blank" rel="noreferrer">
+              openknowledgenp/localboundaries
+            </a>{" "}
+            (MIT) · {ne ? "जिल्लाका नाम:" : "District names:"}{" "}
+            <a className="underline" href="https://github.com/open-admin-data/nepal-administrative-divisions" target="_blank" rel="noreferrer">
+              open-admin-data
+            </a>{" "}
+            (CC BY 4.0)
+          </p>
         </details>
       )}
     </section>
