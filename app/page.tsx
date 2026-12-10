@@ -124,19 +124,6 @@ export default function Home() {
       <section className="relative z-10 px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rise">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-50">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              {ne ? "वैदेशिक रोजगार सम्झौता जाँच" : "Foreign employment contract check"}
-            </span>
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.12]">{t(UI.tagline)}</h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
-              {ne
-                ? "विदेश जानुअघि रोजगार सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ, नेपालको कानून र नीतिसँग जाँच्छ, र उजुरी पत्र तयार गर्छ।"
-                : "Photograph your job contract before you go abroad. Raksha explains it in Nepali, checks it against Nepal's laws and policy, and drafts a complaint letter."}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/analyze" className="btn w-full bg-white text-blue-950 shadow-lift hover:bg-blue-50 sm:w-auto">
-                <span>{t(UI.analyze)}</span>
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
               <a href="#samples" className="btn w-full border border-white/30 bg-white/5 text-white hover:bg-white/15 sm:w-auto">
@@ -166,7 +153,10 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <HoloResultCard ne={ne} />
+          {/* Pushed to the right edge so the worker, the contract and the flight path in the background stay visible. */}
+          <div className="lg:-mr-10 lg:justify-self-end xl:-mr-24">
+            <HoloResultCard ne={ne} />
+          </div>
         </div>
       </section>
 
