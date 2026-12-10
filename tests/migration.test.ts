@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { DISTRICTS, districtId, PROVINCES } from "../lib/districts";
+import { byProvince, defaultPeriod, ranks, SyncPayload, type Period } from "../lib/migration";
+import { DISTRICT_PATHS, PROVINCE_PATHS } from "../lib/nepal-map";
+
+// The real Asoj 2083 table as scripts/migration/fetch-dofe.py reads it from DoFE's monthly report.
+const asoj = () => JSON.parse(readFileSync(new URL("./fixtures/dofe-asoj-2083.json", import.meta.url), "utf8"));
+
+describe("districts and map", () => {
+  it("has 77 districts in 7 provinces, each with a map outline", () => {
+    assert.equal(DISTRICTS.length, 77);
+    assert.equal(PROVINCES.length, 7);
+    for (const d of DISTRICTS) assert.ok(DISTRICT_PATHS[d.id]?.d.startsWith("M"), d.id);
+    for (const p of PROVINCES) assert.ok(PROVINCE_PATHS[p.id]?.d.startsWith("M"), p.id);
+  });
+  it("maps the spellings used by DoFE, the ministry and the map data to one id", () => {
+    assert.equal(districtId("CHITWAN"), districtId("Chitawan"));
+    assert.equal(districtId("KAVREPALANCHOK"), districtId("Kabhrepalanchok"));
+    assert.equal(districtId("NAWALPARASI EAST"), "nawalparasi-east");
+    assert.equal(districtId("Nawalparasi"), "nawalparasi-west");
+    assert.equal(districtId("Tehrathum"), districtId("Terhathum"));
+    assert.equal(districtId("Atlantis"), null);
+  });
+});
+
+describe("sync payload check", () => {
+  it("accepts the real DoFE table", () => {
+    const r = SyncPayload.safeParse(asoj());
+    assert.ok(r.success, JSON.stringify(!r.success && r.error.issues.slice(0, 2)));
+    assert.equal(r.data!.period.total_all, 73765);
+  });
+  it("refuses a table with a district missing", () => {
+    const p = asoj();
+    p.districts.pop();
+    assert.equal(SyncPayload.safeParse(p).success, false);
+  });
+  it("refuses rows that do not add up to the report total", () => {
+    const p = asoj();
+    p.districts[0].all_total += 1;
+    p.districts[0].all_male += 1;
+    assert.equal(SyncPayload.safeParse(p).success, false);
+  });
+  it("refuses men and women that do not add up", () => {
+    const p = asoj();
+    p.districts[0].new_female += 1;
+    assert.equal(SyncPayload.safeParse(p).success, false);
+  });
+  it("refuses a source that is not DoFE's or the ministry's", () => {
+    const p = asoj();
+    p.period.source_url = "https://example.com/x.pdf";
+    assert.equal(SyncPayload.safeParse(p).success, false);
+  });
+});
+
+describe("totals", () => {
+  it("province totals add up to the national total", () => {
+    const p = asoj();
+    const t = byProvince(p.districts);
+    assert.equal(Object.values(t).reduce((s, x) => s + x.all_total, 0), 73765);
+    assert.equal(Object.values(t).reduce((s, x) => s + x.new_total, 0), p.period.total_new);
+  });
+  it("ranks largest first and lets ties share a rank", () => {
+    assert.deepEqual(ranks({ a: 5, b: 9, c: 5, d: 1 }), { b: 1, a: 2, c: 2, d: 4 });
+  });
+  it("shows the latest month first, and a year only when there is no month", () => {
+    const p = (key: string, kind: Period["kind"], end: string) => ({ key, kind, end_date: end }) as Period;
+    assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15"), p("bs-2083-05", "month", "2026-09-16"), p("bs-2083-06", "month", "2026-10-17")])?.key, "bs-2083-06");
+    assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15")])?.key, "fy-2080-81");
+  });
+});

@@ -2,9 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { allAgencies, insurers, medicalBatch, MEDICAL_BATCHES, orientationCentres } from "@/lib/dofe";
 import { adminClient } from "@/lib/server";
 import { applyAgencies, applyProviders } from "@/lib/syncdb";
+import { SyncPayload } from "@/lib/migration";
 
 // Refreshes our copy of DoFE's register. Called on a schedule by GitHub Actions (.github/workflows/sync-dofe.yml)
 // with a shared secret, in small steps:  ?part=agencies | orientation | insurance | medical&batch=0..N-1
+// ?part=migration takes a JSON body: one month of district-wise labour approvals read from a DoFE monthly report by
+// .github/workflows/sync-migration.yml. It is checked again here (77 districts, totals add up) before it is stored.
 //
 // DoFE answers slowly and unevenly (the same query takes 0.1 s or 20 s), so each step does a little work. The
 // response is streamed: a first byte at once and a heartbeat every few seconds, because the CDN in front of the
@@ -34,6 +37,7 @@ export async function POST(req: Request) {
   if (!authorised(req)) return json({ error: "Forbidden" }, 403);
   const sp = new URL(req.url).searchParams;
   const part = sp.get("part") ?? "";
+  if (part === "migration") return storeMigration(req);
   const batch = Number(sp.get("batch") ?? "0");
   const valid =
     part === "agencies" || part === "orientation" || part === "insurance" || (part === "medical" && Number.isInteger(batch) && batch >= 0 && batch < MEDICAL_BATCHES);
@@ -77,4 +81,21 @@ export async function POST(req: Request) {
     },
   });
   return new Response(stream, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
+
+/** Stores one period of district-wise labour approvals. Quick (no calls to DoFE), so it answers directly. */
+async function storeMigration(req: Request) {
+  const body = await req.json().catch(() => null);
+  const parsed = SyncPayload.safeParse(body);
+  if (!parsed.success) return json({ ok: false, error: parsed.error.issues.map((i) => i.message).slice(0, 5) }, 400);
+  const { period, districts } = parsed.data;
+  const db = adminClient();
+  const { error: e1 } = await db.from("migration_periods").upsert({ ...period, fetched_at: new Date().toISOString() }, { onConflict: "key" });
+  if (e1) return json({ ok: false, error: "could not store the period" }, 500);
+  const { error: e2 } = await db
+    .from("migration_districts")
+    .upsert(districts.map((d) => ({ period_key: period.key, ...d })), { onConflict: "period_key,district" });
+  if (e2) return json({ ok: false, error: "could not store the districts" }, 500);
+  await db.from("sync_runs").insert({ finished_at: new Date().toISOString(), ok: true, summary: { part: "migration", period: period.key, total_all: period.total_all } });
+  return json({ ok: true, part: "migration", period: period.key, districts: districts.length, total_all: period.total_all });
 }

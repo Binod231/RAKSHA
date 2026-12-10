@@ -1,5 +1,12 @@
 "use client";
+import dynamic from "next/dynamic";
 import { HoloResultCard } from "@/components/holo-result-card";
+
+// The map's outlines are about 45 KB, so they load after the headline and buttons are on screen.
+const MigrationMap = dynamic(() => import("@/components/migration-map").then((m) => m.MigrationMap), {
+  ssr: false,
+  loading: () => <div className="aspect-[640/470] w-full animate-pulse rounded-3xl border border-white/10 bg-white/5" aria-hidden="true" />,
+});
 import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import Link from "next/link";
 import { NepalSkyline } from "@/components/nepal-scene";
@@ -122,7 +129,7 @@ export default function Home() {
       {/* Hero */}
       {/* The hero sits directly on the illustrated sky of the site background. */}
       <section className="relative z-10 px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="rise">
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.12]">{t(UI.tagline)}</h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
@@ -162,9 +169,9 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          {/* Pushed to the right edge so the worker, the contract and the flight path in the background stay visible. */}
-          <div className="mx-auto w-[300px] max-w-full lg:mx-0 lg:justify-self-end xl:-mr-20">
-            <HoloResultCard ne={ne} />
+          {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. */}
+          <div className="w-full lg:-mr-6 xl:-mr-16">
+            <MigrationMap />
           </div>
         </div>
       </section>
@@ -257,7 +264,11 @@ export default function Home() {
             {ne ? "तीनवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All three contracts are synthetic. No sign-in needed."}
           </p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-3">
+        <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
+          <div className="mx-auto w-[300px] max-w-full">
+            <HoloResultCard ne={ne} />
+          </div>
+        <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {DEMO_CASES.map((c) => {
             const v = VERDICT_STYLE[c.slug];
             return (
@@ -284,6 +295,7 @@ export default function Home() {
             );
           })}
         </ul>
+        </div>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-blue-100">
           <span className="font-medium">
             {ne ? "आफैं परीक्षण गर्न नमूना PDF डाउनलोड गर्नुहोस्:" : "To test the real analysis, download a sample PDF:"}

@@ -1,0 +1,24 @@
+name: Sync migration statistics
+# Once a day, looks for new DoFE monthly progress reports, reads the district-wise labour approval table from each,
+# and sends it to Raksha for the home-page map. DoFE publishes about once a month, so most runs send nothing.
+# A report is sent only if all 77 districts are present and they add up to the report's own Total row; the app
+# checks the same again before storing it. Needs the repository secret SYNC_SECRET.
+on:
+  schedule:
+    - cron: "40 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pdftotext
+        run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      - name: Read new DoFE reports and send them
+        env:
+          APP: https://raksha.amplify.app
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: python3 scripts/migration/fetch-dofe.py

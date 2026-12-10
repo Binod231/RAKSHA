@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""
+Finds new monthly progress reports on DoFE's site, reads the district-wise labour approval table from each, checks it,
+and sends it to Raksha. Run by .github/workflows/sync-migration.yml once a day; DoFE publishes about once a month.
+
+  python3 scripts/migration/fetch-dofe.py                 # check and send (needs APP and SYNC_SECRET)
+  python3 scripts/migration/fetch-dofe.py --parse x.pdf   # print what one report would send, send nothing
+
+A report is sent only when the table has all 77 districts and its rows add up to the report's own Total row.
+Older reports are scanned images with no text; they are skipped, never guessed.
+Needs pdftotext (poppler-utils). Uses only the Python standard library.
+"""
+import html, json, os, re, subprocess, sys, tempfile, urllib.request
+
+LIST_URL = "https://dofe.gov.np/category/report-list"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MONTHS = {"baishakh": 1, "baisakh": 1, "jestha": 2, "jeth": 2, "asar": 3, "ashadh": 3, "shrawan": 4, "saun": 4,
+          "bhadra": 5, "asoj": 6, "ashwin": 6, "kartik": 7, "mangsir": 8, "poush": 9, "push": 9, "magh": 10,
+          "falgun": 11, "phagun": 11, "chaitra": 12, "chait": 12}
+NE_MONTHS = ["बैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कात्तिक", "मंसिर", "पुस", "माघ", "फागुन", "चैत"]
+EN_MONTHS = ["Baishakh", "Jestha", "Asar", "Shrawan", "Bhadra", "Asoj", "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"]
+NE_DIGITS = str.maketrans("0123456789", "०१२३४५६७८९")
+
+
+def aliases():
+    """The same spelling table the app uses (lib/districts.ts), so both sides agree on district ids."""
+    src = open(os.path.join(ROOT, "lib", "districts.ts"), encoding="utf-8").read()
+    block = src[src.index("const ALIASES"):]
+    return dict(re.findall(r'^\s+([a-z]+): "([a-z-]+)",$', block, re.M))
+
+
+def get(url, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": "Raksha data sync (github.com/Binod231/RAKSHA)"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def parse_report(pdf_path, source_url=""):
+    """Returns the period and the 77 district rows, or None when the report has no district table."""
+    text = subprocess.run(["pdftotext", "-layout", pdf_path, "-"], capture_output=True, text=True, check=True).stdout
+    head = re.search(r"Districtwise Labour Approval for\s+([A-Za-z]+)\s+(\d{4})", text)
+    if not head:
+        return None
+    month = MONTHS.get(head.group(1).lower())
+    year = int(head.group(2))
+    if not month:
+        raise ValueError(f"unknown month name {head.group(1)!r}")
+    dates = re.search(r"District Wise from\s+(?:from\s+)?(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})", text)
+    body = text[head.end():]
+    stop = re.search(r"^\s*Total\s+((?:\d+\s+){20}\d+)\s*$", body, re.M)
+    if not stop:
+        raise ValueError("district table has no Total row")
+    names = aliases()
+    rows = {}
+    for m in re.finditer(r"^\s*\d+\s+([A-Za-z][A-Za-z .]*?)\s+((?:\d+\s+){20}\d+)\s*$", body[: stop.start()], re.M):
+        n = [int(x) for x in m.group(2).split()]
+        did = names.get(re.sub(r"[^a-z]", "", m.group(1).lower()))
+        if not did:
+            raise ValueError(f"unknown district {m.group(1)!r}")
+        # columns, each Male Female Total: recruiting, individual-new, G-to-G, re-entry, legalisation, with re-entry, without
+        # The last group is not used: in some reports it does not add up, so "new" is computed as all minus re-entry.
+        all_m, all_f, all_t = n[15], n[16], n[17]
+        rows[did] = {"district": did, "all_male": all_m, "all_female": all_f, "all_total": all_t,
+                     "new_male": all_m - n[9], "new_female": all_f - n[10], "new_total": all_t - n[11]}
+    t = [int(x) for x in stop.group(1).split()]
+    if len(rows) != 77:
+        raise ValueError(f"expected 77 districts, read {len(rows)}")
+    want_all, want_new = t[17], t[17] - t[11]
+    got_all = sum(r["all_total"] for r in rows.values())
+    got_new = sum(r["new_total"] for r in rows.values())
+    if got_all != want_all or got_new != want_new:
+        raise ValueError(f"rows do not add up to the Total row: all {got_all} vs {want_all}, new {got_new} vs {want_new}")
+    for r in rows.values():
+        if min(v for k, v in r.items() if k != "district") < 0:
+            raise ValueError(f"negative count for {r['district']}")
+    return {
+        "period": {
+            "key": f"bs-{year}-{month:02d}",
+            "kind": "month",
+            "label_ne": f"{NE_MONTHS[month - 1]} {str(year).translate(NE_DIGITS)}",
+            "label_en": f"{EN_MONTHS[month - 1]} {year}",
+            "start_date": dates.group(1) if dates else None,
+            "end_date": dates.group(2) if dates else None,
+            "source_url": source_url,
+            "source_title": f"DoFE monthly progress report, district-wise labour approvals, {EN_MONTHS[month - 1]} {year}",
+            "total_all": want_all,
+            "total_new": want_new,
+        },
+        "districts": sorted(rows.values(), key=lambda r: r["district"]),
+    }
+
+
+def report_pdfs():
+    """PDF links on DoFE's report list, newest first."""
+    page = get(LIST_URL).decode("utf-8", "replace")
+    seen, out = set(), []
+    for href in re.findall(r'href="(/content/\d+/[^"]+)"', page):
+        if href in seen:
+            continue
+        seen.add(href)
+        try:
+            post = get("https://dofe.gov.np" + href).decode("utf-8", "replace")
+        except Exception as e:  # one broken post must not stop the rest
+            print(f"skip {href}: {e}")
+            continue
+        for pdf in re.findall(r'https://giwmscdnone\.gov\.np/media/pdf_upload/[^"\']+?\.pdf', post):
+            out.append(html.unescape(pdf))
+    return out
+
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--parse":
+        print(json.dumps(parse_report(sys.argv[2]), ensure_ascii=False, indent=1))
+        return
+    app, secret = os.environ["APP"].rstrip("/"), os.environ["SYNC_SECRET"]
+    known = set(json.loads(get(f"{app}/api/migration?sources=1"))["sources"])
+    sent = failed = 0
+    for url in report_pdfs():
+        if url in known:
+            continue
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+            try:
+                f.write(get(url, timeout=120)); f.flush()
+                data = parse_report(f.name, url)
+            except Exception as e:
+                print(f"::warning::could not read {url}: {e}")
+                failed += 1
+                continue
+        if not data:
+            print(f"no district table in {url}")
+            continue
+        req = urllib.request.Request(f"{app}/api/sync?part=migration", data=json.dumps(data).encode(), method="POST",
+                                     headers={"content-type": "application/json", "x-sync-secret": secret})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            answer = r.read().decode()
+        if '"ok":true' not in answer.replace(" ", ""):
+            print(f"::error::Raksha refused {data['period']['key']}: {answer[:300]}")
+            failed += 1
+            continue
+        print(f"sent {data['period']['key']} ({data['period']['total_all']} approvals) from {url}")
+        sent += 1
+    print(f"done: {sent} new report(s) sent, {failed} failed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
