@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Check a foreign-employment contract in Nepali, against Nepal's rules, before you sign.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f7fb",
-    theme_color: "#0e2d58",
+    background_color: "#f6f0e4",
+    theme_color: "#f6f0e4",
     lang: "ne",
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

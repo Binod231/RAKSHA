@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
 /*
- * Raksha design tokens.
- * Brand: deep navy (trust, officialdom) with one crimson accent taken from the logo, used sparingly.
- * The Tailwind `blue` scale is redefined as the brand navy ramp, so every existing `blue-*` class follows the brand.
+ * Raksha design tokens: cream paper with navy ink.
+ * - The page is warm cream, cards are ivory (Tailwind `white` is redefined as ivory), and the cool `slate` greys are
+ *   redefined as warm sand and brown, so borders and secondary text on every page follow the paper look.
+ * - The Tailwind `blue` scale is the brand navy ramp; navy is the ink colour for headings, links and main buttons.
+ * - One crimson accent from the logo, used sparingly. Red, amber and green stay for verdicts and status only.
+ * The logo and icons use their own fixed colours and are not affected by any of this.
  */
 @theme {
   --color-blue-50: #eef4fc;
@@ -18,19 +21,31 @@
   --color-blue-900: #0e2d58;
   --color-blue-950: #081f3f;
 
+  --color-white: #fffcf5;
+  --color-slate-50: #faf6ee;
+  --color-slate-100: #f3ecdf;
+  --color-slate-200: #e7ddcc;
+  --color-slate-300: #d6c9b3;
+  --color-slate-400: #a99b84;
+  --color-slate-500: #7b6e5a;
+  --color-slate-600: #5f5444;
+  --color-slate-700: #4a4135;
+  --color-slate-800: #332c24;
+  --color-slate-900: #221d18;
+  --color-slate-950: #16130f;
   --color-brand: #0e2d58;
   --color-brand-dark: #081f3f;
-  --color-accent: #d7263d;
-  --color-paper: #f5f7fb;
-  --color-ink: #0b1b33;
-
-  --shadow-card: 0 1px 2px rgb(11 27 51 / 0.05), 0 8px 24px -12px rgb(11 27 51 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(11 27 51 / 0.06), 0 18px 40px -16px rgb(11 27 51 / 0.22);
+  --color-accent: #b5232f;
+  --color-paper: #f6f0e4;
+  --color-sand: #eadfc9;
+  --color-ink: #14284b;
+  --shadow-card: 0 1px 2px rgb(74 58 30 / 0.06), 0 8px 24px -14px rgb(74 58 30 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(74 58 30 / 0.07), 0 18px 40px -18px rgb(74 58 30 / 0.28);
 }
 
 :root {
-  --background: #f5f7fb;
-  --foreground: #0b1b33;
+  --background: #f6f0e4;
+  --foreground: #221d18;
 }
 
 @theme inline {
@@ -45,8 +60,7 @@ html {
 }
 
 body {
-  /* The illustrated sky (components/nepal-scene.tsx) is drawn behind everything; this is the colour under it. */
-  background-color: #0a2347;
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 17px;
@@ -70,8 +84,8 @@ a {
   outline: none;
 }
 ::selection {
-  background: #bdd2ef;
-  color: #081f3f;
+  background: #eadfc9;
+  color: #0e2d58;
 }
 
 /* Reusable pieces, so every page looks like one product (Tailwind 4 custom utilities). */
@@ -253,198 +267,6 @@ a {
   .print\:hidden {
     display: none !important;
   }
-}
-
-/*
- * Night theme for content on the dark illustrated page (inner page sheets and the lower home sections).
- * It remaps the light-theme colour classes those pages already use, so every card follows the night-blue look
- * without restyling each page. Status colours (red, amber, green) become tinted panels with light text.
- * Print keeps the light theme.
- */
-@media screen {
-.night {
-  color-scheme: dark;
-  color: #f1f5fb;
-}
-.night .bg-paper {
-  background-color: #0d2748;
-}
-.night .bg-white,
-.night .bg-white\/80,
-.night .focus\:bg-white:focus {
-  background-color: #12305a;
-}
-.night .bg-slate-50,
-.night .bg-slate-50\/50,
-.night .bg-slate-50\/60,
-.night .bg-slate-50\/70 {
-  background-color: #0f2a4f;
-}
-.night .bg-slate-100 {
-  background-color: #173763;
-}
-.night .bg-slate-200 {
-  background-color: #1d3f6e;
-}
-.night .hover\:bg-slate-50:hover,
-.night .hover\:bg-blue-50:hover,
-.night .hover\:bg-blue-50\/30:hover {
-  background-color: #1a3b6b;
-}
-.night .hover\:bg-red-50:hover {
-  background-color: rgb(239 68 68 / 0.18);
-}
-.night .bg-blue-50,
-.night .bg-blue-50\/50,
-.night .bg-blue-50\/80 {
-  background-color: rgb(96 165 250 / 0.12);
-}
-.night .bg-blue-100 {
-  background-color: rgb(96 165 250 / 0.2);
-}
-.night .bg-red-50,
-.night .bg-red-50\/70,
-.night .bg-red-50\/80 {
-  background-color: rgb(239 68 68 / 0.13);
-}
-.night .bg-red-100 {
-  background-color: rgb(239 68 68 / 0.24);
-}
-.night .bg-amber-50,
-.night .bg-amber-50\/70,
-.night .bg-amber-50\/80 {
-  background-color: rgb(245 158 11 / 0.13);
-}
-.night .bg-amber-100 {
-  background-color: rgb(245 158 11 / 0.24);
-}
-.night .bg-emerald-50,
-.night .bg-emerald-50\/80 {
-  background-color: rgb(16 185 129 / 0.13);
-}
-.night .bg-sky-50 {
-  background-color: rgb(56 189 248 / 0.12);
-}
-.night .text-slate-950,
-.night .text-slate-900 {
-  color: #f1f5fb;
-}
-.night .text-slate-800,
-.night .text-slate-700 {
-  color: #d6e0ee;
-}
-.night .text-slate-600,
-.night .text-slate-500 {
-  color: #b3c3d8;
-}
-.night .text-slate-400 {
-  color: #8a9cb4;
-}
-.night .hover\:text-slate-950:hover,
-.night .hover\:text-blue-950:hover {
-  color: #ffffff;
-}
-.night .text-blue-700,
-.night .text-blue-800,
-.night .text-blue-900,
-.night .text-blue-950,
-.night .group:hover .group-hover\:text-blue-900 {
-  color: #a9cbff;
-}
-.night .text-red-700,
-.night .text-red-800,
-.night .text-red-900 {
-  color: #fca5a5;
-}
-.night .text-amber-700,
-.night .text-amber-900,
-.night .text-amber-950 {
-  color: #fcd34d;
-}
-.night .text-emerald-600,
-.night .text-emerald-700,
-.night .text-emerald-800,
-.night .text-emerald-950 {
-  color: #6ee7b7;
-}
-.night .text-sky-700,
-.night .text-sky-950 {
-  color: #7dd3fc;
-}
-.night .border-slate-100,
-.night .border-slate-200,
-.night .border-slate-200\/70,
-.night .border-black\/5 {
-  border-color: rgb(255 255 255 / 0.1);
-}
-.night .divide-slate-200 {
-  --tw-divide-color: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.1);
-}
-.night .border-slate-300 {
-  border-color: rgb(255 255 255 / 0.18);
-}
-.night .border-slate-800 {
-  border-color: rgb(255 255 255 / 0.3);
-}
-.night .border-blue-100,
-.night .border-blue-200 {
-  border-color: rgb(147 197 253 / 0.25);
-}
-.night .border-blue-700,
-.night .border-blue-900,
-.night .focus\:border-blue-800:focus,
-.night .hover\:border-blue-800:hover {
-  border-color: #8fb2e3;
-}
-.night .border-red-200,
-.night .border-red-200\/80,
-.night .border-red-300 {
-  border-color: rgb(248 113 113 / 0.35);
-}
-.night .border-amber-200,
-.night .border-amber-200\/80,
-.night .border-amber-300 {
-  border-color: rgb(251 191 36 / 0.35);
-}
-.night .border-emerald-200 {
-  border-color: rgb(52 211 153 / 0.35);
-}
-.night .border-sky-200 {
-  border-color: rgb(56 189 248 / 0.35);
-}
-.night .ring-slate-200,
-.night .ring-black\/5 {
-  --tw-ring-color: rgb(255 255 255 / 0.1);
-}
-.night .card {
-  background-color: #12305a;
-  border-color: rgb(255 255 255 / 0.1);
-}
-.night .btn-secondary {
-  background-color: #12305a;
-  border-color: rgb(255 255 255 / 0.18);
-  color: #f1f5fb;
-}
-.night .section-title {
-  color: #f1f5fb;
-}
-/* Navy buttons would disappear on the navy panels, so they turn a brighter brand blue. */
-.night .bg-blue-900,
-.night .btn-primary {
-  background-color: #2f64ad;
-}
-.night .hover\:bg-blue-800:hover,
-.night .btn-primary:hover {
-  background-color: #3a74c4;
-}
-/* The amber "risky" and "check" banners keep dark text on amber. */
-.night .bg-amber-500,
-.night .bg-amber-500 * {
-  color: #1c1405;
-}
-.night input::placeholder {
-  color: #8a9cb4;
-}
 }
 
 /* Migration map (components/migration-map.tsx): the lifted district, pulsing points and flight lines. */

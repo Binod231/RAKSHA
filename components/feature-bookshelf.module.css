@@ -43,7 +43,7 @@
   height: 12px;
   border: 1px solid rgb(14 45 88 / 0.1);
   border-radius: 999px;
-  background: linear-gradient(180deg, #fff 0%, #dce5ef 100%);
+  background: linear-gradient(180deg, #fffcf5 0%, #e7ddcc 100%);
   box-shadow: 0 9px 18px rgb(11 27 51 / 0.12), inset 0 1px 0 #fff;
 }
 
@@ -226,7 +226,7 @@ button.book:not(:disabled):hover {
 
 .hint {
   margin: 2px 0 0;
-  color: #bdd2ef;
+  color: #5f5444;
   font-size: 12px;
   line-height: 1.4;
   text-align: center;

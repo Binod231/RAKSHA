@@ -54,15 +54,15 @@ const SLOTS: Record<"west" | "east", [number, number][]> = {
 const MAX_DESTINATIONS = 8; // at most 5 to the west and 3 to the east, one tidy column each
 const TOUR_MS = 3000;
 const IDLE_MS = 4000;
-const EMPTY = "#16396a";
+const EMPTY = "#efe6d4";
 
-/** Navy for few, brand blue in the middle, crimson for the most. Square-root scale, so small districts still differ. */
+/** Sand for few, brand navy in the middle, crimson for the most. Square-root scale, so small districts still differ. */
 function colour(v: number, max: number) {
   const t = max > 0 ? Math.sqrt(v / max) : 0;
   const stops: [number, number[]][] = [
-    [0, [26, 60, 105]],
-    [0.5, [58, 116, 196]],
-    [1, [215, 38, 61]],
+    [0, [236, 225, 204]],
+    [0.5, [58, 100, 160]],
+    [1, [181, 35, 47]],
   ];
   for (let i = 1; i < stops.length; i++) {
     const [a, ca] = stops[i - 1];
@@ -72,7 +72,7 @@ function colour(v: number, max: number) {
       return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * u)).join(" ")})`;
     }
   }
-  return "rgb(215 38 61)";
+  return "rgb(181 35 47)";
 }
 
 /** Scale and offset that fit a box into the drawing, with a little margin. */
@@ -144,7 +144,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div className="flex rounded-full border border-white/12 bg-white/[0.04] p-1" role="group" aria-label={label}>
+    <div className="flex rounded-full border border-slate-200 bg-slate-50 p-1" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -152,7 +152,7 @@ function Segmented<T extends string>({
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
           className={`min-h-8 rounded-full px-3.5 text-xs font-bold transition-colors duration-200 ${
-            value === o.id ? "bg-white text-blue-950 shadow-sm" : "text-blue-200 hover:text-white"
+            value === o.id ? "bg-blue-900 text-white shadow-sm" : "text-slate-600 hover:text-blue-900"
           }`}
         >
           {o.text}
@@ -363,7 +363,7 @@ export function MigrationMap() {
           key={pr.id}
           d={PROVINCE_PATHS[pr.id].d}
           fill={revealed ? colour(provValues[pr.id] ?? 0, maxProv) : EMPTY}
-          stroke="#0a2347"
+          stroke="#fffcf5"
           strokeWidth={1}
           vectorEffect="non-scaling-stroke"
           className="cursor-pointer transition-[fill] duration-700"
@@ -377,7 +377,7 @@ export function MigrationMap() {
         d={DISTRICT_PATHS[d.id].d}
         fill={revealed ? colour(distValues[d.id] ?? 0, maxDist) : EMPTY}
         opacity={zoom && d.province !== zoom ? 0.14 : 1}
-        stroke="#0a2347"
+        stroke="#fffcf5"
         strokeWidth={0.7}
         vectorEffect="non-scaling-stroke"
         className="cursor-pointer transition-[fill,opacity] duration-700 ease-out"
@@ -418,7 +418,7 @@ export function MigrationMap() {
 
   if (failed) {
     return (
-      <div className="flex min-h-[420px] items-center justify-center rounded-3xl border border-white/10 bg-white/5 p-6 text-center text-blue-100">
+      <div className="flex min-h-[420px] items-center justify-center rounded-3xl border border-slate-200 bg-white p-6 text-center text-slate-700">
         {ne ? "नक्साको तथ्यांक अहिले लोड हुन सकेन।" : "The map data could not be loaded right now."}
       </div>
     );
@@ -428,7 +428,7 @@ export function MigrationMap() {
     <section
       ref={box}
       aria-labelledby="map-title"
-      className="relative rounded-[28px] border border-white/10 bg-[#0b2649]/85 p-4 text-white shadow-lift sm:p-6"
+      className="relative rounded-[28px] border border-slate-200 bg-white p-4 text-slate-900 shadow-lift sm:p-6"
       data-testid="migration-map"
       onPointerEnter={() => {
         pointerIn.current = true;
@@ -444,7 +444,7 @@ export function MigrationMap() {
       {/* header: question on the left, the national total on the right */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a6d3b]">
             {ne ? "वैदेशिक रोजगार · श्रम स्वीकृति" : "Foreign employment · labour approvals"}
           </p>
           <h2 id="map-title" className="mt-1 text-xl font-bold leading-snug sm:text-2xl">
@@ -455,7 +455,7 @@ export function MigrationMap() {
           <p className="text-4xl font-extrabold leading-none tracking-tight tabular-nums sm:text-5xl" data-testid="map-total">
             {fmt(shownTotal, lang)}
           </p>
-          <p className="mt-1 text-xs text-blue-200">
+          <p className="mt-1 text-xs text-slate-500">
             {metric === "new" ? (ne ? "पहिलो पटकको स्वीकृति" : "first-time approvals") : ne ? "जम्मा स्वीकृति" : "total approvals"}
             {period ? ` · ${ne ? period.label_ne : period.label_en}` : ""}
           </p>
@@ -498,10 +498,10 @@ export function MigrationMap() {
               used();
               setPeriodKey(e.target.value);
             }}
-            className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white"
+            className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900"
           >
             {data.periods.map((p) => (
-              <option key={p.key} value={p.key} className="bg-[#12305a]">
+              <option key={p.key} value={p.key}>
                 {ne ? p.label_ne : p.label_en}
               </option>
             ))}
@@ -521,13 +521,13 @@ export function MigrationMap() {
                 }
                 setPicked(id);
               }}
-              className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white"
+              className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900"
             >
-              <option value="" className="bg-[#12305a]">
+              <option value="">
                 {ne ? "जिल्ला खोज्नुहोस्…" : "Find a district…"}
               </option>
               {PROVINCES.map((p) => (
-                <optgroup key={p.id} label={ne ? p.ne : p.en} className="bg-[#12305a]">
+                <optgroup key={p.id} label={ne ? p.ne : p.en}>
                   {DISTRICTS.filter((d) => d.province === p.id).map((d) => (
                     <option key={d.id} value={d.id}>
                       {ne ? d.ne : d.en}
@@ -542,7 +542,7 @@ export function MigrationMap() {
           <button
             type="button"
             onClick={reset}
-            className="min-h-10 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-xs font-bold text-white transition-colors hover:bg-white/15"
+            className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900 transition-colors hover:bg-slate-100"
           >
             {ne ? "← सम्पूर्ण नेपाल" : "← All of Nepal"}
           </button>
@@ -551,7 +551,7 @@ export function MigrationMap() {
 
       {/* the map */}
       <div
-        className="relative mt-4 overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_10%,rgb(37_82_142/0.35),transparent_70%)] outline-none ring-1 ring-white/5 focus-visible:ring-2 focus-visible:ring-blue-300"
+        className="relative mt-4 overflow-hidden rounded-2xl bg-[#fbf6ec] outline-none ring-1 ring-slate-200 focus-visible:ring-2 focus-visible:ring-blue-700"
         tabIndex={0}
         role="group"
         aria-roledescription={ne ? "नक्सा" : "map"}
@@ -564,7 +564,7 @@ export function MigrationMap() {
         onFocus={used}
       >
         {!data ? (
-          <div className="aspect-[640/330] w-full animate-pulse bg-white/5" aria-hidden="true" />
+          <div className="aspect-[640/330] w-full animate-pulse bg-slate-100" aria-hidden="true" />
         ) : (
           <svg
             viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}
@@ -585,8 +585,8 @@ export function MigrationMap() {
                 <rect x="0" y="0" width={MAP_SIZE.width} height={MAP_SIZE.height} />
               </clipPath>
               <filter id="map-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000" floodOpacity="0.45" />
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#ff8da0" floodOpacity="0.5" />
+                <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#4a3a1e" floodOpacity="0.28" />
+                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#b5232f" floodOpacity="0.3" />
               </filter>
             </defs>
             {/* clipped, so a zoomed province never spills over the page */}
@@ -605,8 +605,8 @@ export function MigrationMap() {
                     key={`b-${pr.id}`}
                     d={PROVINCE_PATHS[pr.id].d}
                     fill="none"
-                    stroke="#e8f0fa"
-                    strokeOpacity={zoom && pr.id !== zoom ? 0.1 : 0.45}
+                    stroke="#14284b"
+                    strokeOpacity={zoom && pr.id !== zoom ? 0.12 : 0.5}
                     strokeWidth={1.1}
                     vectorEffect="non-scaling-stroke"
                     pointerEvents="none"
@@ -617,8 +617,8 @@ export function MigrationMap() {
                   <path
                     key={`lift-${focus}`}
                     d={(isDistrict ? DISTRICT_PATHS[focus] : PROVINCE_PATHS[focus]).d}
-                    fill="#e23a55"
-                    stroke="#ffffff"
+                    fill="#b5232f"
+                    stroke="#fffcf5"
                     strokeWidth={1.6}
                     vectorEffect="non-scaling-stroke"
                     filter="url(#map-glow)"
@@ -629,8 +629,8 @@ export function MigrationMap() {
                 )}
                 {hotspots.map(({ id, c, r }) => (
                   <g key={`h-${id}`} pointerEvents="none" opacity={focus && focus !== id ? 0.5 : 1} style={{ transition: "opacity 300ms ease" }}>
-                    <circle cx={c[0]} cy={c[1]} r={r / s} fill="none" stroke="#ffd7de" strokeWidth={1} vectorEffect="non-scaling-stroke" className="map-pulse" />
-                    <circle cx={c[0]} cy={c[1]} r={Math.max(1.3, r * 0.42) / s} fill="#ffe4e9" />
+                    <circle cx={c[0]} cy={c[1]} r={r / s} fill="none" stroke="#b5232f" strokeWidth={1} vectorEffect="non-scaling-stroke" className="map-pulse" />
+                    <circle cx={c[0]} cy={c[1]} r={Math.max(1.3, r * 0.42) / s} fill="#b5232f" />
                   </g>
                 ))}
               </g>
@@ -648,7 +648,7 @@ export function MigrationMap() {
                           id={`flight-${i}`}
                           d={path}
                           fill="none"
-                          stroke={on ? "#ffd7de" : "#e8f0fa"}
+                          stroke={on ? "#b5232f" : "#14284b"}
                           strokeOpacity={dim ? 0.12 : on ? 0.95 : 0.34 + 0.4 * (d.share / topShare)}
                           strokeWidth={0.8 + 3 * Math.sqrt(d.share / topShare)}
                           strokeLinecap="round"
@@ -656,11 +656,11 @@ export function MigrationMap() {
                           className="map-flow map-draw"
                           style={{ animationDelay: `${i * 70}ms` }}
                         />
-                        <circle cx={d.dot[0]} cy={d.dot[1]} r={on ? 4 : 3} fill={on ? "#ffd7de" : "#ffffff"} />
+                        <circle cx={d.dot[0]} cy={d.dot[1]} r={on ? 4 : 3} fill={on ? "#b5232f" : "#14284b"} />
                         {/* small planes on the three biggest routes */}
                         {!reduce && i < 3 && !dim && (
                           <g opacity={0.95}>
-                            <path d="M-6 0 L5 0 M-1 -4 L2 0 L-1 4 M-5 -2 L-4 0 L-5 2" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+                            <path d="M-6 0 L5 0 M-1 -4 L2 0 L-1 4 M-5 -2 L-4 0 L-5 2" stroke="#14284b" strokeWidth={1.6} strokeLinecap="round" fill="none" />
                             <animateMotion dur={`${3.2 + i * 0.6}s`} repeatCount="indefinite" rotate="auto" begin={`${i * 0.5}s`}>
                               <mpath href={`#flight-${i}`} />
                             </animateMotion>
@@ -678,7 +678,7 @@ export function MigrationMap() {
         {/* destination labels in the empty corners (tablets and computers) */}
         {data && byProvinceData && !scope && !zoom && (
           <p
-            className="pointer-events-none absolute hidden whitespace-nowrap rounded-full border border-white/12 bg-[#0b2649]/90 px-3 py-1 text-[11px] font-semibold text-blue-100 sm:block"
+            className="pointer-events-none absolute hidden whitespace-nowrap rounded-full border border-slate-200 bg-white/95 px-3 py-1 text-[11px] font-semibold text-slate-700 sm:block"
             style={{ right: "1.5%", top: `${(SLOTS.east[0][1] / MAP_SIZE.height) * 100}%`, transform: "translateY(-50%)" }}
           >
             {ne ? "जिल्ला वा प्रदेशमा माउस राख्नुहोस्: त्यस प्रदेशका गन्तव्य देखिन्छ" : "Hover over a district or province to see where its people went"}
@@ -687,12 +687,12 @@ export function MigrationMap() {
         {data && showFlights && (
           <div className="pointer-events-none absolute inset-0 hidden sm:block">
             <p
-              className="absolute whitespace-nowrap text-right text-[10px] font-semibold uppercase leading-snug tracking-[0.1em] text-blue-300"
+              className="absolute whitespace-nowrap text-right text-[10px] font-semibold uppercase leading-snug tracking-[0.1em] text-[#8a6d3b]"
               style={{ right: "1.5%", top: "2.5%" }}
               data-testid="map-dest-heading"
             >
               {destHeading}
-              {othersText && <span className="block normal-case tracking-normal text-blue-200/80">{othersText}</span>}
+              {othersText && <span className="block normal-case tracking-normal text-slate-500">{othersText}</span>}
             </p>
             {destList.map((d) => {
               const on = hoverDest === d.row.country;
@@ -704,7 +704,7 @@ export function MigrationMap() {
                   onPointerEnter={() => setHoverDest(d.row.country)}
                   onPointerLeave={() => setHoverDest(null)}
                   className={`pointer-events-auto absolute inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-[3px] text-[11px] font-bold leading-tight transition-colors duration-200 ${
-                    on ? "border-[#ffd7de] bg-white text-blue-950" : "border-white/15 bg-[#0b2649]/90 text-white"
+                    on ? "border-[#b5232f] bg-white text-blue-950" : "border-slate-200 bg-white/95 text-slate-900"
                   }`}
                   style={{
                     left: `${(d.dot[0] / MAP_SIZE.width) * 100}%`,
@@ -714,7 +714,7 @@ export function MigrationMap() {
                   data-testid="map-destination"
                 >
                   <span>{destinationName(d.row, ne)}</span>
-                  <span className={`tabular-nums ${on ? "text-[#b5232f]" : "text-[#ffb3c0]"}`}>{fmt(d.value, lang)}</span>
+                  <span className={`tabular-nums text-[#b5232f]`}>{fmt(d.value, lang)}</span>
                   {on && <span className="tabular-nums text-slate-500">{digits(Math.round(d.share * 100), lang)}%</span>}
                 </button>
               );
@@ -735,9 +735,9 @@ export function MigrationMap() {
             aria-hidden="true"
             data-testid="map-label"
           >
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-950 shadow-lift">
+            <span className="inline-flex items-center gap-2 rounded-full bg-blue-900 px-3 py-1 text-xs font-bold text-white shadow-lift">
               {nameOf(focus)}
-              <span className="tabular-nums text-[#b5232f]">{fmt(valueOf(focus), lang)}</span>
+              <span className="tabular-nums text-[#ffc2cc]">{fmt(valueOf(focus), lang)}</span>
             </span>
           </div>
         )}
@@ -746,11 +746,11 @@ export function MigrationMap() {
       {/* phones: the destinations as one scrollable row, since labels on a small map would be too small */}
       {data && destList.length > 0 && (
         <div className="mt-3 sm:hidden">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-300">{destHeading}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a6d3b]">{destHeading}</p>
           <ul className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             {destList.map((d) => (
-              <li key={d.row.country} className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs font-bold">
-                {destinationName(d.row, ne)} <span className="tabular-nums text-[#ffb3c0]">{fmt(d.value, lang)}</span>
+              <li key={d.row.country} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold">
+                {destinationName(d.row, ne)} <span className="tabular-nums text-[#b5232f]">{fmt(d.value, lang)}</span>
               </li>
             ))}
           </ul>
@@ -762,10 +762,10 @@ export function MigrationMap() {
       </p>
 
       {data && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 pt-3 text-[11px] text-blue-200">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
           <span className="flex items-center gap-2" aria-hidden="true">
             {ne ? "कम" : "Fewer"}
-            <span className="h-1.5 w-32 rounded-full bg-[linear-gradient(90deg,rgb(26_60_105),rgb(58_116_196),rgb(215_38_61))]" />
+            <span className="h-1.5 w-32 rounded-full bg-[linear-gradient(90deg,rgb(236_225_204),rgb(58_100_160),rgb(181_35_47))]" />
             {ne ? "धेरै" : "More"}
           </span>
           <span className="min-w-0 flex-1 text-right">
@@ -782,7 +782,7 @@ export function MigrationMap() {
                   ? "यो अवधिको गन्तव्य विवरण छैन। "
                   : "No destination figures for this period. "}
             {period && (
-              <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-white underline underline-offset-2">
+              <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-blue-900 underline underline-offset-2">
                 {period.kind === "month" ? (ne ? "स्रोत: वैदेशिक रोजगार विभाग" : "Source: DoFE") : ne ? "स्रोत: श्रम मन्त्रालय" : "Source: Ministry of Labour"}
                 {period.end_date ? (ne ? ` (${digits(period.end_date, lang)} सम्म)` : ` (to ${period.end_date})`) : ""}
               </a>
@@ -793,14 +793,14 @@ export function MigrationMap() {
 
       {data && (
         <details className="mt-3 text-xs">
-          <summary className="cursor-pointer font-semibold text-blue-100 hover:text-white">
+          <summary className="cursor-pointer font-semibold text-blue-900 hover:text-blue-950">
             {ne ? "सबै ७७ जिल्ला र गन्तव्य देशको तालिका" : "Table of all 77 districts and destination countries"}
           </summary>
           <div className="mt-2 grid gap-3 lg:grid-cols-2">
-            <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
+            <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
               <table className="w-full text-left">
                 <caption className="sr-only">{ne ? "जिल्ला अनुसार श्रम स्वीकृति" : "Labour approvals by district"}</caption>
-                <thead className="sticky top-0 bg-[#12305a] text-blue-200">
+                <thead className="sticky top-0 bg-slate-100 text-slate-600">
                   <tr>
                     <th className="px-2 py-1.5">#</th>
                     <th className="px-2 py-1.5">{ne ? "जिल्ला" : "District"}</th>
@@ -816,12 +816,12 @@ export function MigrationMap() {
                       const d = DIST.get(r.district);
                       const p = d ? PROV.get(d.province) : undefined;
                       return (
-                        <tr key={r.district} className="border-t border-white/5">
-                          <td className="px-2 py-1 text-blue-300">{digits(i + 1, lang)}</td>
+                        <tr key={r.district} className="border-t border-slate-100">
+                          <td className="px-2 py-1 text-slate-400">{digits(i + 1, lang)}</td>
                           <td className="px-2 py-1">{d ? (ne ? d.ne : d.en) : r.district}</td>
-                          <td className="px-2 py-1 text-blue-200">{p ? (ne ? p.ne : p.en) : ""}</td>
+                          <td className="px-2 py-1 text-slate-500">{p ? (ne ? p.ne : p.en) : ""}</td>
                           <td className="px-2 py-1 text-right font-semibold">{fmt(r[key], lang)}</td>
-                          <td className="px-2 py-1 text-right text-blue-200">{fmt(metric === "new" ? r.new_female : r.all_female, lang)}</td>
+                          <td className="px-2 py-1 text-right text-slate-500">{fmt(metric === "new" ? r.new_female : r.all_female, lang)}</td>
                         </tr>
                       );
                     })}
@@ -829,10 +829,10 @@ export function MigrationMap() {
               </table>
             </div>
             {byProvinceData && (
-              <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
+              <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left">
                   <caption className="sr-only">{ne ? "प्रदेश अनुसार प्रमुख गन्तव्य, पहिलो पटकको श्रम स्वीकृति" : "Top destinations by province, first-time labour approvals"}</caption>
-                  <thead className="sticky top-0 bg-[#12305a] text-blue-200">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-600">
                     <tr>
                       <th className="px-2 py-1.5">{ne ? "प्रदेश" : "Province"}</th>
                       <th className="px-2 py-1.5">{ne ? "देश" : "Country"}</th>
@@ -843,8 +843,8 @@ export function MigrationMap() {
                     {(data.provinceCountries ?? []).map((r) => {
                       const p = PROV.get(r.province as ProvinceId);
                       return (
-                        <tr key={`${r.province}-${r.country}`} className={`border-t border-white/5 ${r.rank === 1 ? "border-t-white/15" : ""}`}>
-                          <td className="px-2 py-1 text-blue-200">{r.rank === 1 && p ? (ne ? p.ne : p.en) : ""}</td>
+                        <tr key={`${r.province}-${r.country}`} className={`border-t border-slate-100 ${r.rank === 1 ? "border-t-slate-300" : ""}`}>
+                          <td className="px-2 py-1 text-slate-500">{r.rank === 1 && p ? (ne ? p.ne : p.en) : ""}</td>
                           <td className="px-2 py-1">{r.country === "others" ? (ne ? "अन्य" : "Others") : destinationName(r, ne)}</td>
                           <td className="px-2 py-1 text-right font-semibold">{fmt(r.new_total, lang)}</td>
                         </tr>
@@ -855,10 +855,10 @@ export function MigrationMap() {
               </div>
             )}
             {data.countries && data.countries.length > 0 && (
-              <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
+              <div className="max-h-72 overflow-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left">
                   <caption className="sr-only">{ne ? "गन्तव्य देश अनुसार श्रम स्वीकृति" : "Labour approvals by destination country"}</caption>
-                  <thead className="sticky top-0 bg-[#12305a] text-blue-200">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-600">
                     <tr>
                       <th className="px-2 py-1.5">#</th>
                       <th className="px-2 py-1.5">{ne ? "देश" : "Country"}</th>
@@ -870,11 +870,11 @@ export function MigrationMap() {
                     {[...data.countries]
                       .sort((a, b) => b[key] - a[key])
                       .map((c, i) => (
-                        <tr key={c.country} className="border-t border-white/5">
-                          <td className="px-2 py-1 text-blue-300">{digits(i + 1, lang)}</td>
+                        <tr key={c.country} className="border-t border-slate-100">
+                          <td className="px-2 py-1 text-slate-400">{digits(i + 1, lang)}</td>
                           <td className="px-2 py-1">{destinationName(c, ne)}</td>
                           <td className="px-2 py-1 text-right font-semibold">{fmt(c[key], lang)}</td>
-                          <td className="px-2 py-1 text-right text-blue-200">{fmt(metric === "new" ? c.new_female : c.all_female, lang)}</td>
+                          <td className="px-2 py-1 text-right text-slate-500">{fmt(metric === "new" ? c.new_female : c.all_female, lang)}</td>
                         </tr>
                       ))}
                   </tbody>
@@ -882,7 +882,7 @@ export function MigrationMap() {
               </div>
             )}
           </div>
-          <p className="mt-2 text-[10px] text-blue-300/80">
+          <p className="mt-2 text-[10px] text-slate-500">
             {ne ? "नक्साको सीमा:" : "Map boundaries:"}{" "}
             <a className="underline" href="https://github.com/openknowledgenp/localboundaries" target="_blank" rel="noreferrer">
               openknowledgenp/localboundaries

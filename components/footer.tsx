@@ -10,16 +10,16 @@ export function Footer() {
   const ne = lang === "ne";
   const col = (title: string, links: { href: string; label: string; external?: boolean }[]) => (
     <div>
-      <h2 className="text-xs font-bold uppercase tracking-wider text-blue-200/80">{title}</h2>
+      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">{title}</h2>
       <ul className="mt-3 space-y-2 text-sm">
         {links.map((l) => (
           <li key={l.href}>
             {l.external ? (
-              <a className="text-blue-100 transition-colors hover:text-white hover:underline" href={l.href} target="_blank" rel="noreferrer">
+              <a className="text-blue-900 transition-colors hover:text-blue-950 hover:underline" href={l.href} target="_blank" rel="noreferrer">
                 {l.label}
               </a>
             ) : (
-              <Link className="text-blue-100 transition-colors hover:text-white hover:underline" href={l.href}>
+              <Link className="text-blue-900 transition-colors hover:text-blue-950 hover:underline" href={l.href}>
                 {l.label}
               </Link>
             )}
@@ -29,17 +29,17 @@ export function Footer() {
     </div>
   );
   return (
-    <footer className="mt-12 border-t border-white/10 bg-[#081f3f] text-blue-100 print:hidden">
+    <footer className="mt-12 border-t border-slate-200 bg-[#efe6d4] text-slate-700 print:hidden">
       {/* The Himal and temples are drawn inside the footer, behind the links, and stand on the disclaimer bar below. */}
       <div className="relative isolate overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 opacity-45">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 opacity-70">
           <FooterSkylineArt />
         </div>
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#081f3f] via-[#081f3f]/60 to-transparent" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#efe6d4] via-[#efe6d4]/70 to-transparent" aria-hidden="true" />
       <div className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-4 pb-36 pt-10 sm:pb-44 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 space-y-3 md:col-span-1">
-          <Logo tone="light" sub={ne ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
-          <p className="max-w-xs text-sm leading-relaxed text-blue-200/90">
+          <Logo sub={ne ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
+          <p className="max-w-xs text-sm leading-relaxed text-slate-600">
             {ne
               ? "नेपाली श्रमिकले बुझ्ने भाषामा सम्झौता पढ्न, नियम जाँच्न र उजुरी गर्न सहयोग।"
               : "Helping Nepali workers read a contract, check the rules and know where to complain."}
@@ -63,8 +63,8 @@ export function Footer() {
         ])}
       </div>
       </div>
-      <div className="border-t-2 border-[#e8f0fa]/45 bg-[#081f3f]">
-        <div className="mx-auto max-w-5xl px-4 py-5 text-xs leading-relaxed text-blue-200/80">
+      <div className="border-t-2 border-[#14284b]/60 bg-[#e7dcc6]">
+        <div className="mx-auto max-w-5xl px-4 py-5 text-xs leading-relaxed text-slate-600">
           <Disclaimer />
         </div>
       </div>

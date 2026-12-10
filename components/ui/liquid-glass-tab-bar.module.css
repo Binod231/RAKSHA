@@ -9,9 +9,10 @@
   width: max-content;
   max-width: 100%;
   padding: 4px;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid #e7ddcc;
   border-radius: 9999px;
-  background: rgb(255 255 255 / 0.06);
+  background: #fffcf5;
+  box-shadow: 0 1px 2px rgb(74 58 30 / 0.06);
 }
 
 .lens {
@@ -21,9 +22,9 @@
   bottom: 3px;
   left: 4px;
   width: calc((100% - 8px) / var(--tab-count));
-  border: 1px solid rgb(255 255 255 / 0.18);
+  border: 1px solid #0e2d58;
   border-radius: 9999px;
-  background: rgb(255 255 255 / 0.14);
+  background: #0e2d58;
   opacity: var(--has-active);
   transform: translateX(calc(var(--active-index) * 100%));
   transition: transform 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -41,7 +42,7 @@
   gap: 3px;
   padding: 7px 10px;
   border-radius: 9999px;
-  color: #bdd2ef;
+  color: #4a4135;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -50,10 +51,10 @@
 }
 
 .item:hover {
-  color: #ffffff;
+  color: #0e2d58;
 }
 .item:focus-visible {
-  outline: 2px solid #8fb2e3;
+  outline: 2px solid #3573c2;
   outline-offset: 3px;
 }
 
@@ -76,8 +77,9 @@
   text-wrap: balance;
 }
 
-.active {
-  color: #ffffff;
+.active,
+.active:hover {
+  color: #fffcf5;
 }
 
 .active .icon {

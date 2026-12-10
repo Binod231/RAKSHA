@@ -5,7 +5,7 @@ import { HoloResultCard } from "@/components/holo-result-card";
 // The map's outlines are about 45 KB, so they load after the headline and buttons are on screen.
 const MigrationMap = dynamic(() => import("@/components/migration-map").then((m) => m.MigrationMap), {
   ssr: false,
-  loading: () => <div className="aspect-[640/330] w-full animate-pulse rounded-[28px] border border-white/10 bg-white/5" aria-hidden="true" />,
+  loading: () => <div className="aspect-[640/330] w-full animate-pulse rounded-[28px] border border-slate-200 bg-white" aria-hidden="true" />,
 });
 import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import Link from "next/link";
@@ -128,32 +128,32 @@ export default function Home() {
     <div className="space-y-4 sm:space-y-6">
       {/* Hero */}
       {/* The hero sits directly on the illustrated sky of the site background. */}
-      <section className="relative z-10 px-1 pb-6 pt-2 text-white sm:px-2 sm:pb-10 sm:pt-6">
+      <section className="relative z-10 px-1 pb-6 pt-2 text-slate-900 sm:px-2 sm:pb-10 sm:pt-6">
         {/* Wider than the rest of the page, so the map on the right can be large. */}
         <div className="relative left-1/2 grid w-[min(82rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-8 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] lg:gap-10">
           <div className="rise lg:pl-4">
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-5xl xl:leading-[1.12]">{t(UI.tagline)}</h1>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-blue-100 sm:text-lg">
+            <p className="mt-4 max-w-md text-base leading-relaxed text-slate-600 sm:text-lg">
               {ne
                 ? "सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ र कानूनसँग जाँच्छ।"
                 : "Photograph your contract. Raksha explains it in Nepali and checks it against Nepal's law."}
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
-              <Link href="/analyze" className="btn w-full bg-white text-blue-950 shadow-lift hover:bg-blue-50 sm:w-auto">
+              <Link href="/analyze" className="btn-primary w-full sm:w-auto">
                 <span>{t(UI.analyze)}</span>
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
-              <a href="#samples" className="btn w-full border border-white/30 bg-white/5 text-white hover:bg-white/15 sm:w-auto">
+              <a href="#samples" className="btn w-full border border-blue-900/30 bg-white text-blue-900 hover:bg-slate-50 sm:w-auto">
                 {t(UI.tryDemo)}
               </a>
             </div>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-              <Link href="/verify" className="inline-flex items-center gap-1.5 text-blue-50 underline-offset-4 hover:underline">
-                <ShieldAlertIcon className="h-4 w-4 text-red-300" />
+              <Link href="/verify" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
+                <ShieldAlertIcon className="h-4 w-4 text-accent" />
                 {ne ? "परमिट ठगी जाँच" : "Is my permit a scam?"}
               </Link>
-              <Link href="/agencies" className="inline-flex items-center gap-1.5 text-blue-50 underline-offset-4 hover:underline">
-                <BuildingIcon className="h-4 w-4 text-blue-200" />
+              <Link href="/agencies" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
+                <BuildingIcon className="h-4 w-4 text-blue-800" />
                 {ne ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
               </Link>
             </div>
@@ -163,9 +163,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* The story band runs edge to edge under the hero; the sections below sit on its night-blue ground. */}
-      <NepalSkyline className="relative left-1/2 -mt-24 w-screen -translate-x-1/2 sm:-mt-40" />
-      <div className="night space-y-16 pb-4 sm:space-y-20">
+      {/* The story band runs edge to edge under the hero and is never covered: home, the worker checking his
+          contract, and the plane leaving for work abroad. */}
+      <NepalSkyline className="relative left-1/2 w-screen -translate-x-1/2" />
+      <div className="space-y-16 pb-4 pt-4 sm:space-y-20">
       {/* Why it matters */}
       <section className="card grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
         <div className="flex items-baseline gap-2 sm:flex-col sm:items-start sm:gap-0">
@@ -213,8 +214,8 @@ export default function Home() {
       {/* Features */}
       <section className="space-y-6">
         <div className="max-w-2xl">
-          <h2 className="section-title text-white">{ne ? "हस्ताक्षरअघि चाहिने सबै कुरा" : "Everything you need before you sign"}</h2>
-          <p className="mt-2 text-blue-100">
+          <h2 className="section-title">{ne ? "हस्ताक्षरअघि चाहिने सबै कुरा" : "Everything you need before you sign"}</h2>
+          <p className="mt-2 text-slate-600">
             {ne ? "एआईले सम्झौताको तथ्य मात्र पढ्छ। रातो झण्डा तोक्ने काम निश्चित नियमले गर्छ, र हरेकको स्रोत देखाइन्छ।" : "The AI only reads the facts. Fixed rules decide the red flags, and each one shows its source."}
           </p>
         </div>
@@ -223,20 +224,20 @@ export default function Home() {
 
       {/* How it works */}
       <section className="space-y-6">
-        <h2 className="section-title text-white">{ne ? "कसरी काम गर्छ" : "How it works"}</h2>
+        <h2 className="section-title">{ne ? "कसरी काम गर्छ" : "How it works"}</h2>
         <ol className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-transparent via-blue-300/50 to-transparent lg:block" aria-hidden="true" />
+          <div className="absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent lg:block" aria-hidden="true" />
           {STEPS.map(({ Icon, title, sub }, i) => (
             <li key={i} className="relative flex gap-4 lg:flex-col lg:gap-3">
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-blue-900 shadow-card ring-2 ring-blue-300/40">
+              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-blue-900 shadow-card ring-2 ring-slate-200">
                 <Icon className="h-5 w-5" />
                 <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-extrabold text-white">
                   {digits(i + 1, lang)}
                 </span>
               </span>
               <div>
-                <h3 className="font-bold leading-snug text-white">{t(title)}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-blue-200">{t(sub)}</p>
+                <h3 className="font-bold leading-snug text-slate-950">{t(title)}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{t(sub)}</p>
               </div>
             </li>
           ))}
@@ -246,8 +247,8 @@ export default function Home() {
       {/* Samples */}
       <section id="samples" className="space-y-5">
         <div>
-          <h2 className="section-title text-white">{t(UI.tryDemo)}</h2>
-          <p className="mt-1.5 text-blue-100">
+          <h2 className="section-title">{t(UI.tryDemo)}</h2>
+          <p className="mt-1.5 text-slate-600">
             {ne ? "तीनवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All three contracts are synthetic. No sign-in needed."}
           </p>
         </div>
@@ -283,7 +284,7 @@ export default function Home() {
           })}
         </ul>
         </div>
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-blue-100">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
           <span className="font-medium">
             {ne ? "आफैं परीक्षण गर्न नमूना PDF डाउनलोड गर्नुहोस्:" : "To test the real analysis, download a sample PDF:"}
           </span>
@@ -291,7 +292,7 @@ export default function Home() {
             {DEMO_CASES.map((c) => (
               <a
                 key={c.slug}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-blue-900 transition-colors hover:bg-white"
                 href={c.file}
                 download
               >
@@ -304,7 +305,7 @@ export default function Home() {
       </section>
 
       {/* Closing call to action */}
-      <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-center text-white sm:px-10">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-blue-900 px-6 py-10 text-center text-white shadow-lift sm:px-10">
         <div className="pointer-events-none absolute -left-16 -bottom-16 -z-10 h-56 w-56 rounded-full bg-[radial-gradient(closest-side,rgb(215_38_61/0.35),transparent)]" aria-hidden="true" />
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{t(UI.tagline)}</h2>
         <p className="mx-auto mt-2 max-w-xl text-blue-100">

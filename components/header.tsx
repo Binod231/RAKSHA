@@ -47,10 +47,10 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#081f3f] print:hidden">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-paper/95 backdrop-blur-sm print:hidden">
       <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Link href="/" className="rounded-lg">
-          <Logo tone="light" sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
+          <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
         <nav className="hidden justify-self-center lg:block" aria-label="Main">
@@ -61,15 +61,15 @@ export function Header() {
           <button
             type="button"
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-blue-900 transition-colors hover:bg-slate-50"
           >
-            <LanguagesIcon className="h-4 w-4 text-blue-200" />
+            <LanguagesIcon className="h-4 w-4 text-blue-800" />
             <span>{lang === "ne" ? "English" : "नेपाली"}</span>
           </button>
           {state === "in" && (
             <button
               onClick={signOut}
-              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-blue-100 transition-colors hover:bg-white/10 hover:text-white sm:block"
+              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950 sm:block"
             >
               {t(UI.signOut)}
             </button>
@@ -77,7 +77,7 @@ export function Header() {
           {state === "out" && (
             <Link
               href="/sign-in"
-              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-white px-4 text-sm font-bold text-blue-950 transition-colors hover:bg-blue-50"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg bg-blue-900 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-800"
             >
               {t(UI.signIn)}
             </Link>
@@ -86,11 +86,11 @@ export function Header() {
       </div>
 
       {/* Phones: the main links as a scrollable row, so nothing is hidden. */}
-      <nav aria-label="Main" className="border-t border-white/10 lg:hidden">
+      <nav aria-label="Main" className="border-t border-slate-200 lg:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
           <LiquidGlassTabBar items={items} pathname={pathname} className="min-w-0 flex-1" />
           {state === "in" && (
-            <button onClick={signOut} className="shrink-0 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-white sm:hidden">
+            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-800 sm:hidden">
               {t(UI.signOut)}
             </button>
           )}
