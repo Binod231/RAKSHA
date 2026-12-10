@@ -41,8 +41,8 @@ export function NepalSkyline({ className = "" }: { className?: string }) {
         </g>
 
         {/* flight path and plane */}
-        <path d="M700 205 Q860 60 1080 70" fill="none" stroke="#e8f0fa" strokeWidth="2" strokeDasharray="6 8" opacity="0.7" />
-        <g transform="translate(1100 68) rotate(8)" fill="#e8f0fa">
+        <path d="M700 205 Q720 110 770 66" fill="none" stroke="#e8f0fa" strokeWidth="2" strokeDasharray="6 8" opacity="0.7" />
+        <g transform="translate(790 52) rotate(-28)" fill="#e8f0fa">
           <path d="M-26 0 Q-26 -4 -20 -4 L18 -4 Q26 -3 28 0 Q26 3 18 4 L-20 4 Q-26 4 -26 0Z" />
           <path d="M-2 -4 L-12 -20 L-6 -20 L10 -4Z M-2 4 L-12 20 L-6 20 L10 4Z M-22 -3 L-28 -12 L-24 -12 L-16 -3Z" />
         </g>
