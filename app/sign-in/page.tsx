@@ -62,7 +62,7 @@ export default function SignIn() {
 
   return (
     <section className="rise mx-auto mt-6 w-full max-w-sm rounded-xl border border-slate-100 bg-white text-slate-700 shadow-md">
-      <header className="relative mx-4 -mt-6 mb-4 grid h-28 place-items-center overflow-hidden rounded-xl bg-gradient-to-tr from-cyan-600 to-cyan-400 text-white shadow-lg shadow-cyan-500/40">
+      <header className="relative mx-4 -mt-6 mb-4 grid h-28 place-items-center overflow-hidden rounded-xl bg-gradient-to-tr from-blue-900 to-blue-700 text-white shadow-lg shadow-blue-900/30">
         <div className="flex flex-col items-center gap-1">
           <LogoMark className="h-8 w-8 drop-shadow-sm" />
           <h1 className="text-3xl font-semibold leading-snug tracking-normal text-white">
@@ -77,7 +77,7 @@ export default function SignIn() {
         })}
       </p>
       {!backendReady && (
-        <p role="status" className="mx-6 mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-3.5 py-2.5 text-sm text-cyan-950">
+        <p role="status" className="mx-6 mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-950">
           {t({
             ne: "स्थानीय पूर्वावलोकन: खाता प्रयोग गर्न Amplify backend कन्फिगर गर्नुहोस्।",
             en: "Local preview: configure an Amplify backend to use accounts.",
@@ -114,7 +114,7 @@ export default function SignIn() {
         )}
         <button
           disabled={busy || !backendReady}
-          className="w-full select-none rounded-lg bg-gradient-to-tr from-cyan-600 to-cyan-400 px-6 py-3 text-center text-xs font-bold uppercase text-white shadow-md shadow-cyan-500/20 transition-all hover:shadow-lg hover:shadow-cyan-500/40 active:opacity-85 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
+          className="w-full select-none rounded-lg bg-gradient-to-tr from-blue-900 to-blue-700 px-6 py-3 text-center text-xs font-bold uppercase text-white shadow-md shadow-blue-900/20 transition-all hover:shadow-lg hover:shadow-blue-900/30 active:opacity-85 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
         >
           {busy ? "…" : mode === "in" ? t(UI.signIn) : t(UI.signUp)}
         </button>
@@ -127,7 +127,7 @@ export default function SignIn() {
         </span>
         <button
           type="button"
-          className="ml-1 font-bold text-cyan-600 transition-colors hover:text-cyan-700"
+          className="ml-1 !bg-transparent !shadow-none !backdrop-blur-none font-bold text-blue-800 transition-colors hover:text-blue-950"
           onClick={() => {
             setMode(mode === "in" ? "up" : "in");
             setError(null);

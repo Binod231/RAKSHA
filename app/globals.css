@@ -189,7 +189,7 @@ button:disabled {
 }
 
 .auth-field input:focus {
-  border: 2px solid #06b6d4;
+  border: 2px solid #1e3a8a;
   border-top-color: transparent;
 }
 
@@ -244,14 +244,14 @@ button:disabled {
 }
 
 .auth-field input:focus + label {
-  color: #06b6d4;
+  color: #1e3a8a;
   font-size: 0.6875rem;
   line-height: 1.1;
 }
 
 .auth-field input:focus + label::before,
 .auth-field input:focus + label::after {
-  border-color: #06b6d4;
+  border-color: #1e3a8a;
   border-width: 2px;
 }
 
