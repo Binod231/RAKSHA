@@ -46,9 +46,9 @@ const SLOTS: Record<"west" | "east", [number, number][]> = {
     [126, 312],
   ],
   east: [
-    [470, 34],
-    [470, 58],
-    [470, 82],
+    [470, 46],
+    [470, 70],
+    [470, 94],
   ],
 };
 const MAX_DESTINATIONS = 8; // at most 5 to the west and 3 to the east, one tidy column each
@@ -688,11 +688,11 @@ export function MigrationMap() {
           <div className="pointer-events-none absolute inset-0 hidden sm:block">
             <p
               className="absolute whitespace-nowrap text-right text-[10px] font-semibold uppercase leading-snug tracking-[0.1em] text-blue-300"
-              style={{ right: "1.5%", top: `${((SLOTS.east[0][1] - 20) / MAP_SIZE.height) * 100}%`, transform: "translateY(-50%)" }}
+              style={{ right: "1.5%", top: "2.5%" }}
               data-testid="map-dest-heading"
             >
               {destHeading}
-              {othersText && <span className="ml-2 normal-case tracking-normal text-blue-200/80">· {othersText}</span>}
+              {othersText && <span className="block normal-case tracking-normal text-blue-200/80">{othersText}</span>}
             </p>
             {destList.map((d) => {
               const on = hoverDest === d.row.country;
