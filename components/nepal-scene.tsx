@@ -1,23 +1,28 @@
 /**
- * The site background: a night-blue sky over the Himal, with Swayambhu, Dharahara, a Pashupati-style pagoda and a
- * Newari house on the left, a worker checking a contract on a phone in the middle, and a plane leaving for generic
- * Gulf towers on the right. It tells what Raksha does without words. Pure SVG, no images, fixed behind every page.
- * On narrow screens it is cropped to the middle, so the worker and the contract stay in view.
+ * The site background, in two parts that scroll with the page:
+ * - NepalSky: a soft light at the top of the night-blue page, with a few sparkles.
+ * - NepalSkyline: the story band. The Himal, Swayambhu, Dharahara, a Pashupati-style pagoda and a Newari house on the
+ *   left; a worker checking a contract on a phone in the middle; a plane leaving for generic Gulf towers on the right.
+ *   On the home page it sits under the hero; on other pages it sits above the footer.
+ * Pure SVG, no images. On narrow screens the band is cropped to the middle, so the worker and the contract stay in view.
  */
-export function NepalScene() {
+export function NepalSky() {
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[linear-gradient(180deg,#081f3f_0%,#0e2d58_55%,#153d70_100%)] print:hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[110vh] overflow-hidden bg-[radial-gradient(1200px_600px_at_50%_0%,#163f72_0%,transparent_70%)] print:hidden">
       <svg className="absolute right-[6%] top-[14%] hidden h-6 w-6 sm:block text-blue-100/70" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M0 -7V7M-7 0H7" />
       </svg>
       <svg className="absolute left-[8%] top-[22%] hidden h-4 w-4 sm:block text-blue-100/50" viewBox="-8 -8 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M0 -7V7M-7 0H7" />
       </svg>
-      <svg
-        className="absolute inset-x-0 bottom-0 h-[300px] w-full sm:h-[380px] lg:h-[420px]"
-        viewBox="0 0 1280 420"
-        preserveAspectRatio="xMidYMax slice"
-      >
+    </div>
+  );
+}
+
+export function NepalSkyline({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none print:hidden ${className}`}>
+      <svg className="block h-[260px] w-full sm:h-[340px] lg:h-[400px]" viewBox="0 0 1280 420" preserveAspectRatio="xMidYMax slice">
         <defs>
           <path id="ns-shield" d="M32 2.5C39 6.3 48 8.6 58 9v21.5c0 15.6-10.6 26.8-26 32.5C16.6 57.3 6 46.1 6 30.5V9c10-.4 19-2.7 26-6.5z" />
         </defs>
@@ -138,7 +143,7 @@ export function NepalScene() {
         </g>
 
         {/* ground */}
-        <rect x="0" y="380" width="1280" height="40" fill="#081f3f" />
+        <rect x="0" y="380" width="1280" height="40" fill="#0a2347" />
         <line x1="0" y1="380" x2="1280" y2="380" stroke="#e8f0fa" strokeWidth="2.5" />
       </svg>
     </div>

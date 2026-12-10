@@ -46,7 +46,7 @@ html {
 
 body {
   /* The illustrated sky (components/nepal-scene.tsx) is drawn behind everything; this is the colour under it. */
-  background-color: #081f3f;
+  background-color: #0a2347;
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 17px;
