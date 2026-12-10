@@ -157,7 +157,7 @@ export function NepalSkyline({ className = "" }: { className?: string }) {
 export function FooterSkylineArt() {
   const line = { fill: "#0b2649", stroke: "#e8f0fa", strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   return (
-    <svg aria-hidden="true" className="block h-[190px] w-full sm:h-[240px]" viewBox="0 0 1280 220" preserveAspectRatio="xMidYMax slice">
+    <svg aria-hidden="true" className="block h-[170px] w-full sm:h-[220px]" viewBox="0 0 1280 200" preserveAspectRatio="xMidYMax slice">
       <path d="M0 140 L90 95 L150 118 L250 50 L320 98 L420 30 L490 82 L590 45 L660 92 L760 40 L840 96 L940 52 L1020 100 L1120 60 L1200 104 L1280 80 V200 H0Z" fill="#1d4d8c" opacity="0.5" />
       <path d="M250 50 L272 68 L286 62 L300 80 M420 30 L444 50 L458 44 L474 64 M760 40 L782 58 L796 52 L810 70 M1120 60 L1140 76 L1153 71 L1166 86" fill="none" stroke="#e8f0fa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.75" />
       <path d="M0 165 Q160 135 320 160 T640 152 T960 158 T1280 150 V200 H0Z" fill="#0f3260" />
@@ -229,7 +229,6 @@ export function FooterSkylineArt() {
         <rect x="343" y="100" width="5" height="7" fill="#d7263d" />
         <rect x="355" y="124" width="5" height="7" fill="#f3c98b" />
       </g>
-      <rect x="0" y="200" width="1280" height="20" fill="#081f3f" />
     </svg>
   );
 }
