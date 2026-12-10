@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { allAgencies, insurers, medicalBatch, MEDICAL_BATCHES, orientationCentres } from "@/lib/dofe";
 import { adminClient } from "@/lib/server";
 import { applyAgencies, applyProviders } from "@/lib/syncdb";
-import { SyncPayload } from "@/lib/migration";
+import { SyncPayload } from "@/lib/migration-sync";
 import { mergeCountries } from "@/lib/destinations";
 
 // Refreshes our copy of DoFE's register. Called on a schedule by GitHub Actions (.github/workflows/sync-dofe.yml)
