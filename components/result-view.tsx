@@ -1,11 +1,13 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AnalysisResult, Flag, Verdict } from "@/lib/types";
 import { UI, useLang, useT } from "./lang";
 import { AgencyLookup } from "./agency-lookup";
 import { moneyView } from "@/lib/calc";
 import { digits, fmt } from "@/lib/format";
 import { SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
+import { flagSpeech, resultSpeech, verdictLine } from "@/lib/speak";
+import { ListenButton } from "./listen-button";
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -94,6 +96,9 @@ function FlagCard({ f, open }: { f: Flag; open: boolean }) {
             <span className="font-bold text-slate-950">{t(UI.action)}: </span>
             {t(f.action)}
           </p>
+          <div className="print:hidden">
+            <ListenButton id={`flag-${f.id}`} text={flagSpeech(f, lang)} />
+          </div>
           <p className="pt-1 text-xs font-medium text-slate-600">
             {t(UI.source)}:{" "}
             <a className="text-blue-800 underline underline-offset-2 hover:text-blue-950" href={f.source.url} target="_blank" rel="noreferrer">
@@ -122,7 +127,11 @@ export function ResultView({
   const [copied, setCopied] = useState(false);
   const v = VERDICT[data.verdict];
   const VerdictIcon = v.Icon;
-  const serious = data.flags.filter((f) => f.severity !== "low").length;
+  const verdictHead = useRef<HTMLHeadingElement>(null);
+  // Move the screen reader to the verdict when a result appears, so it is read out without hunting for it.
+  useEffect(() => {
+    verdictHead.current?.focus({ preventScroll: false });
+  }, []);
   const letter = data.complaint.body[lang];
 
   return (
@@ -139,22 +148,36 @@ export function ResultView({
         </div>
       )}
 
-      <section aria-label="verdict" className={`rounded-2xl border p-5 shadow-sm sm:p-6 ${v.cls}`}>
-        <div className="flex items-center gap-4">
-          <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${v.badge}`}>
-            <VerdictIcon className="h-8 w-8" />
+      <section aria-labelledby="verdict-head" className={`rounded-3xl border p-6 shadow-md sm:p-8 ${v.cls}`}>
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <span className={`flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl ${v.badge}`}>
+            <VerdictIcon className="h-16 w-16" />
           </span>
           <div>
-            <p className="text-2xl font-extrabold leading-tight sm:text-3xl">{t(v.ui)}</p>
-            <p className="mt-1 text-sm font-medium opacity-95 sm:text-base" data-testid="impact-line">
-              {lang === "ne"
-                ? `${digits(serious, lang)} वटा रातो झण्डा भेटियो${data.seconds > 0 ? ` · ${digits(data.seconds, lang)} सेकेन्डमा जाँचियो` : ""}`
-                : `${serious} red flag${serious === 1 ? "" : "s"} found${data.seconds > 0 ? ` · checked in ${data.seconds} seconds` : ""}`}
+            <h2
+              id="verdict-head"
+              ref={verdictHead}
+              tabIndex={-1}
+              aria-describedby="verdict-line"
+              className="text-3xl font-extrabold leading-tight outline-offset-4 sm:text-4xl"
+            >
+              {t(v.ui)}
+            </h2>
+            <p id="verdict-line" className="mt-2 text-lg font-semibold opacity-95 sm:text-xl" data-testid="impact-line">
+              {verdictLine(data, lang)}
+              {data.seconds > 0 && (
+                <span className="block text-sm font-medium opacity-90">
+                  {lang === "ne" ? `${digits(data.seconds, lang)} सेकेन्डमा जाँचियो` : `Checked in ${data.seconds} seconds`}
+                </span>
+              )}
             </p>
           </div>
         </div>
-        {data.verdict === "safe" && <p className="mt-3 text-sm opacity-95">{t(UI.verdictSafeNote)}</p>}
+        {data.verdict === "safe" && <p className="mt-4 text-base opacity-95">{t(UI.verdictSafeNote)}</p>}
       </section>
+      <div className="-mt-4 print:hidden" data-testid="listen-verdict">
+        <ListenButton id="verdict" text={resultSpeech(data, lang)} size="lg" />
+      </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <p className="text-base leading-relaxed text-slate-800 sm:text-lg">{t(data.terms.summary)}</p>

@@ -197,7 +197,7 @@ export default function Analyze() {
           <CameraIcon className="h-7 w-7" />
         </span>
         <div>
-          <span className="block text-lg font-bold text-slate-900">
+          <span className="block text-lg font-bold text-slate-900" aria-live="polite">
             {fileName ?? t({ ne: "फोटो खिच्नुहोस् वा फाइल छान्नुहोस्", en: "Take a photo or choose a file" })}
           </span>
           <span className="mt-1 block text-sm text-slate-500">
@@ -269,6 +269,7 @@ export default function Analyze() {
       <div className="space-y-2">
         <button
           onClick={run}
+          aria-busy={busy}
           disabled={busy || !fileName}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 px-5 py-4 text-lg font-bold text-white shadow-sm transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -277,6 +278,10 @@ export default function Analyze() {
           )}
           <span>{busy ? steps[step][lang] : t(UI.analyze)}</span>
         </button>
+        {/* Read out by screen readers: the button label above changes silently. */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {busy ? `${steps[step][lang]} ${lang === "ne" ? "यसले करिब ३० सेकेन्ड लाग्न सक्छ।" : "This can take about 30 seconds."}` : ""}
+        </p>
         {busy && (
           <p className="text-center text-sm text-slate-500">
             {t({ ne: "यसले करिब ३० सेकेन्ड लाग्न सक्छ।", en: "This can take about 30 seconds." })}
