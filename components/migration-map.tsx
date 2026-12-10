@@ -292,7 +292,7 @@ export function MigrationMap() {
   const [fx, fy] = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : [0, 0];
   const left = (fx / MAP_SIZE.width) * 100;
   const top = (fy / MAP_SIZE.height) * 100;
-  const flip = left > 55;
+  const flip = left > 48;
 
   if (failed) {
     return (
@@ -421,7 +421,7 @@ export function MigrationMap() {
         ) : (
           <svg
             viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}
-            className="block h-auto w-full touch-manipulation select-none overflow-visible"
+            className="block h-auto w-full touch-manipulation select-none overflow-hidden rounded-2xl"
             aria-hidden="true"
             onPointerMove={(e) => {
               if (e.pointerType !== "mouse") return;
