@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { DISTRICTS, districtId, PROVINCES } from "../lib/districts";
 import { byProvince, defaultPeriod, ranks, SyncPayload, type Period } from "../lib/migration";
+import { centroid } from "../lib/geo";
 import { DISTRICT_PATHS, PROVINCE_PATHS } from "../lib/nepal-map";
 
 // The real Asoj 2083 table as scripts/migration/fetch-dofe.py reads it from DoFE's monthly report.
@@ -68,5 +69,23 @@ describe("totals", () => {
     const p = (key: string, kind: Period["kind"], end: string) => ({ key, kind, end_date: end }) as Period;
     assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15"), p("bs-2083-05", "month", "2026-09-16"), p("bs-2083-06", "month", "2026-10-17")])?.key, "bs-2083-06");
     assert.equal(defaultPeriod([p("fy-2080-81", "year", "2024-07-15")])?.key, "fy-2080-81");
+  });
+});
+
+describe("map centre points", () => {
+  it("finds the centre of a square", () => {
+    const [x, y] = centroid("M0 0L10 0L10 10L0 10Z");
+    assert.ok(Math.abs(x - 5) < 1e-9 && Math.abs(y - 5) < 1e-9);
+  });
+  it("uses the largest ring when a place has a small separate piece", () => {
+    const [x] = centroid("M100 100L101 100L101 101Z M0 0L10 0L10 10L0 10Z");
+    assert.ok(Math.abs(x - 5) < 1e-9);
+  });
+  it("puts every district's label inside its own outline box", () => {
+    for (const d of DISTRICTS) {
+      const [x, y] = centroid(DISTRICT_PATHS[d.id].d);
+      const [x0, y0, x1, y1] = DISTRICT_PATHS[d.id].box;
+      assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, d.id);
+    }
   });
 });
