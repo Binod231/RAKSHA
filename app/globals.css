@@ -425,6 +425,18 @@ a {
   border-color: rgb(255 255 255 / 0.18);
   color: #f1f5fb;
 }
+.night .section-title {
+  color: #f1f5fb;
+}
+/* Navy buttons would disappear on the navy panels, so they turn a brighter brand blue. */
+.night .bg-blue-900,
+.night .btn-primary {
+  background-color: #2f64ad;
+}
+.night .hover\:bg-blue-800:hover,
+.night .btn-primary:hover {
+  background-color: #3a74c4;
+}
 /* The amber "risky" and "check" banners keep dark text on amber. */
 .night .bg-amber-500,
 .night .bg-amber-500 * {
