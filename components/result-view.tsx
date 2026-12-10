@@ -6,8 +6,10 @@ import { AgencyLookup } from "./agency-lookup";
 import { moneyView } from "@/lib/calc";
 import { digits, fmt } from "@/lib/format";
 import { SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
-import { flagSpeech, resultSpeech, verdictLine } from "@/lib/speak";
+import { flagSpeech, resultSpeech, shareText, verdictLine } from "@/lib/speak";
 import { ListenButton } from "./listen-button";
+import { DisplayBar, useDisplay } from "./display";
+import { ShareButtons } from "./share-buttons";
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -64,17 +66,18 @@ const SEV = {
 function FlagCard({ f, open }: { f: Flag; open: boolean }) {
   const t = useT();
   const { lang } = useLang();
+  const { simple } = useDisplay();
   const s = SEV[f.severity];
   return (
     <li className={`rounded-xl border border-l-4 ${s.cls}`}>
-      <details open={open} className="group">
+      <details open={open || simple} className="group">
         <summary className="flex cursor-pointer list-none items-start gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${s.pill}`}>{s[lang]}</span>
               <h3 className="text-lg font-bold leading-snug text-slate-950">{t(f.title)}</h3>
             </div>
-            {f.evidence && (
+            {f.evidence && !simple && (
               <blockquote className="rounded-lg border border-slate-200/70 bg-white/80 px-3 py-2 text-sm italic text-slate-700">
                 “{f.evidence}”
               </blockquote>
@@ -88,23 +91,25 @@ function FlagCard({ f, open }: { f: Flag; open: boolean }) {
           <span className="sr-only">{lang === "ne" ? "विवरण खोल्नुहोस् वा बन्द गर्नुहोस्" : "Show or hide details"}</span>
         </summary>
         <div className="space-y-2.5 border-t border-black/5 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
-          <p className="text-base text-slate-800">
-            <span className="font-bold text-slate-950">{t(UI.why)}: </span>
-            {t(f.why)}
-          </p>
+          {!simple && (
+            <p className="text-base text-slate-800">
+              <span className="font-bold text-slate-950">{t(UI.why)}: </span>
+              {t(f.why)}
+            </p>
+          )}
           <p className="text-base text-slate-800">
             <span className="font-bold text-slate-950">{t(UI.action)}: </span>
             {t(f.action)}
           </p>
           <div className="print:hidden">
-            <ListenButton id={`flag-${f.id}`} text={flagSpeech(f, lang)} />
+            <ListenButton id={`flag-${f.id}`} text={flagSpeech(f, lang)} quiet />
           </div>
-          <p className="pt-1 text-xs font-medium text-slate-600">
+          {!simple && <p className="pt-1 text-xs font-medium text-slate-600">
             {t(UI.source)}:{" "}
             <a className="text-blue-800 underline underline-offset-2 hover:text-blue-950" href={f.source.url} target="_blank" rel="noreferrer">
               {f.source.label}
             </a>
-          </p>
+          </p>}
         </div>
       </details>
     </li>
@@ -116,12 +121,15 @@ export function ResultView({
   title,
   actions,
   sample,
+  shareUrl,
 }: {
   data: AnalysisResult;
   title?: string;
   actions?: ReactNode;
   sample?: boolean;
+  shareUrl?: string | null;
 }) {
+  const { simple } = useDisplay();
   const t = useT();
   const { lang } = useLang();
   const [copied, setCopied] = useState(false);
@@ -136,6 +144,7 @@ export function ResultView({
 
   return (
     <article className="space-y-8">
+      <DisplayBar showSimple />
       {title && <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>}
       {sample && (
         <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-medium text-sky-950">
@@ -178,6 +187,7 @@ export function ResultView({
       <div className="-mt-4 print:hidden" data-testid="listen-verdict">
         <ListenButton id="verdict" text={resultSpeech(data, lang)} size="lg" />
       </div>
+      <ShareButtons text={shareText(data, lang)} url={shareUrl} />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <p className="text-base leading-relaxed text-slate-800 sm:text-lg">{t(data.terms.summary)}</p>
@@ -215,7 +225,7 @@ export function ResultView({
         </section>
       )}
 
-      {data.terms.reading?.english && (
+      {data.terms.reading?.english && !simple && (
         <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs" data-testid="translation">
           <summary className="cursor-pointer font-bold text-slate-900">
             {lang === "ne"
@@ -233,6 +243,7 @@ export function ResultView({
         </details>
       )}
 
+      {!simple && (
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-tight text-slate-950">{t(UI.terms)}</h2>
         <dl className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-2xs">
@@ -247,6 +258,7 @@ export function ResultView({
           ))}
         </dl>
       </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold tracking-tight text-slate-950">{t(UI.agency)}</h2>

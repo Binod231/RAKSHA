@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SCAM_QUESTIONS, scamResult, type ScamAnswers } from "@/lib/scam";
 import { SOURCES } from "@/lib/sources";
 import { useLang, useT } from "@/components/lang";
+import { ListenButton } from "@/components/listen-button";
+import { DisplayBar } from "@/components/display";
 import { AlertTriangleIcon, InfoIcon, ShieldAlertIcon, XCircleIcon } from "@/components/icons";
 
 export default function Verify() {
@@ -14,6 +16,18 @@ export default function Verify() {
   const [done, setDone] = useState(false);
   const r = scamResult(a);
   const ready = r.unanswered === 0;
+  const resultHead = useRef<HTMLParagraphElement>(null);
+  // Move a screen reader to the result when it appears.
+  useEffect(() => {
+    if (done) resultHead.current?.focus();
+  }, [done]);
+  const headline =
+    r.level === "stop"
+      ? en ? "Stop. Do not pay or travel yet." : "रोकिनुहोस्। अहिले पैसा नतिर्नुहोस्, यात्रा नगर्नुहोस्।"
+      : r.level === "check"
+        ? en ? "Be careful. Confirm with DoFE first." : "सावधान। पहिले विभागसँग यकिन गर्नुहोस्।"
+        : en ? "No warning signs in your answers." : "तपाईंका उत्तरमा चेतावनीका संकेत भेटिएन।";
+  const spoken = [headline, ...r.hits.map((h) => t(h.title)), ...r.unsure.map((q) => t(q.title))].join(en ? ". " : "। ");
 
   return (
     <div className="space-y-6">
@@ -31,28 +45,34 @@ export default function Verify() {
         </div>
       </div>
 
+      <DisplayBar />
+
       <ol className="space-y-3.5">
         {SCAM_QUESTIONS.map((q, i) => (
           <li key={q.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-            <p className="font-semibold text-slate-900">
+            <p className="text-lg font-semibold leading-snug text-slate-900">
               {i + 1}. {t(q.q)}
             </p>
-            <div className="mt-3 flex gap-2.5">
-              {(["yes", "no"] as const).map((v) => (
+            <div className="mt-2 print:hidden">
+              <ListenButton id={`q-${q.id}`} text={t(q.q)} quiet={i > 0} />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2.5" role="group" aria-label={t(q.q)}>
+              {(["yes", "no", "unsure"] as const).map((v) => (
                 <button
                   key={v}
+                  type="button"
                   aria-pressed={a[q.id] === v}
                   onClick={() => {
                     setA({ ...a, [q.id]: v });
                     setDone(false);
                   }}
-                  className={`min-w-24 rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${
+                  className={`min-h-14 rounded-xl border px-2 text-base font-bold transition-colors sm:text-lg ${
                     a[q.id] === v
                       ? "border-blue-900 bg-blue-900 text-white shadow-2xs"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
                   }`}
                 >
-                  {v === "yes" ? (en ? "Yes" : "हो") : en ? "No" : "होइन"}
+                  {v === "yes" ? (en ? "Yes" : "हो") : v === "no" ? (en ? "No" : "होइन") : en ? "Not sure" : "थाहा छैन"}
                 </button>
               ))}
             </div>
@@ -95,18 +115,8 @@ export default function Verify() {
               )}
             </span>
             <div>
-              <p className="text-xl font-extrabold sm:text-2xl">
-                {r.level === "stop"
-                  ? en
-                    ? "Stop. Do not pay or travel yet."
-                    : "रोकिनुहोस्। अहिले पैसा नतिर्नुहोस्, यात्रा नगर्नुहोस्।"
-                  : r.level === "check"
-                    ? en
-                      ? "Be careful. Confirm with DoFE first."
-                      : "सावधान। पहिले विभागसँग यकिन गर्नुहोस्।"
-                    : en
-                      ? "No warning signs in your answers."
-                      : "तपाईंका उत्तरमा चेतावनीका संकेत भेटिएन।"}
+              <p ref={resultHead} tabIndex={-1} className="text-xl font-extrabold outline-offset-4 sm:text-2xl">
+                {headline}
               </p>
               {r.level === "none" && (
                 <p className="mt-1.5 text-sm opacity-90">
@@ -117,6 +127,23 @@ export default function Verify() {
               )}
             </div>
           </div>
+
+          <div className="print:hidden">
+            <ListenButton id="verify-result" text={spoken} size="lg" />
+          </div>
+
+          {r.unsure.length > 0 && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4" data-testid="scam-unsure">
+              <p className="font-bold text-slate-950">
+                {en ? "You were not sure about these. Find out before you pay:" : "यी कुरामा तपाईं निश्चित हुनुहुन्न। पैसा तिर्नुअघि पत्ता लगाउनुहोस्:"}
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-800">
+                {r.unsure.map((q) => (
+                  <li key={q.id}>{t(q.q)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {r.hits.length > 0 && (
             <ul className="space-y-3">

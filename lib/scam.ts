@@ -125,11 +125,15 @@ export const SCAM_QUESTIONS: ScamQ[] = [
   },
 ];
 
-export type ScamAnswers = Record<string, "yes" | "no" | undefined>;
-
+export type ScamAnswers = Record<string, "yes" | "no" | "unsure" | undefined>;
+/**
+ * "Not sure" is never treated as a safe answer: it cannot give a "none" result, because a person who does not know
+ * has not confirmed anything. It raises the level to "check" and lists what to find out.
+ */
 export function scamResult(answers: ScamAnswers) {
   const hits = SCAM_QUESTIONS.filter((q) => answers[q.id] === q.bad);
+  const unsure = SCAM_QUESTIONS.filter((q) => answers[q.id] === "unsure");
   const unanswered = SCAM_QUESTIONS.filter((q) => !answers[q.id]).length;
-  const level: "stop" | "check" | "none" = hits.some((h) => h.severity === "high") ? "stop" : hits.length ? "check" : "none";
-  return { hits, level, unanswered };
+  const level: "stop" | "check" | "none" = hits.some((h) => h.severity === "high") ? "stop" : hits.length || unsure.length ? "check" : "none";
+  return { hits, unsure, level, unanswered };
 }

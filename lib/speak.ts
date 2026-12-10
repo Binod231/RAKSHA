@@ -34,10 +34,11 @@ export function verdictLine(data: AnalysisResult, lang: Lang): string {
 export function resultSpeech(data: AnalysisResult, lang: Lang): string {
   const order = { high: 0, medium: 1, low: 2 } as const;
   const top = [...data.flags].sort((a, b) => order[a.severity] - order[b.severity]).slice(0, 3);
-  const out = [HEADLINE[data.verdict][lang] + ".", verdictLine(data, lang)];
+  const stop = lang === "ne" ? "।" : ".";
+  const out = [HEADLINE[data.verdict][lang] + stop, verdictLine(data, lang)];
   if (top.length) {
     out.push(lang === "ne" ? "मुख्य समस्या:" : "Main problems:");
-    for (const f of top) out.push(f.title[lang] + ".");
+    for (const f of top) out.push(f.title[lang] + stop);
     out.push(
       lang === "ne"
         ? "हरेक रातो झण्डामा सुन्नुहोस् थिचेर कारण र के गर्ने सुन्न सकिन्छ।"
@@ -83,4 +84,12 @@ export function chunk(text: string, max = 180): string[] {
   }
   if (cur.trim()) out.push(cur.trim());
   return out;
+}
+
+/** The short message sent to family. It has the verdict and the money, never the name of the worker or the employer. */
+export function shareText(data: AnalysisResult, lang: Lang): string {
+  const site = "https://raksha.amplify.app";
+  return lang === "ne"
+    ? `रक्षा: ${HEADLINE[data.verdict].ne}। ${verdictLine(data, lang)} सम्झौता हस्ताक्षर गर्नुअघि यसलाई सँगै हेरौं। ${site}`
+    : `Raksha: ${HEADLINE[data.verdict].en}. ${verdictLine(data, lang)} Please look at this with me before I sign. ${site}`;
 }

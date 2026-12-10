@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { backend } from "@/lib/backend";
 import { pdfToImages } from "@/lib/pdfpages";
+import { checkPhoto, PHOTO_ADVICE, type PhotoIssue } from "@/lib/imagecheck";
+import { DisplayBar } from "@/components/display";
 import type { AnalysisResult } from "@/lib/types";
 import { ResultView } from "@/components/result-view";
 import { UI, useLang, useT } from "@/components/lang";
@@ -51,6 +53,7 @@ export default function Analyze() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [photoIssues, setPhotoIssues] = useState<PhotoIssue[]>([]);
   const [told, setTold] = useState({ job: "", wage: "", currency: "", hours: "", months: "", fee: "" });
   const input = useRef<HTMLInputElement>(null);
 
@@ -165,6 +168,8 @@ export default function Analyze() {
         </p>
       </div>
 
+      <DisplayBar />
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-sm text-emerald-950">
           <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
@@ -214,9 +219,26 @@ export default function Analyze() {
           onChange={(e) => {
             const f = Array.from(e.target.files ?? []);
             setFileName(f.length > 1 ? `${f.length} pages` : (f[0]?.name ?? null));
+            setPhotoIssues([]);
+            // Warn about a dark or blurry photo now, while it is easy to take it again.
+            Promise.all(f.slice(0, 4).map(checkPhoto)).then((all) => setPhotoIssues([...new Set(all.flat())]));
           }}
         />
       </label>
+
+      <div role="status" aria-live="polite">
+        {photoIssues.length > 0 && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950" data-testid="photo-issues">
+            <p className="font-bold">{t({ ne: "फोटो फेरि खिच्नु राम्रो हुन सक्छ:", en: "It may be better to take the photo again:" })}</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {photoIssues.map((i) => (
+                <li key={i}>{t(PHOTO_ADVICE[i])}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-sm">{t({ ne: "चाहेमा यही फोटो पनि पठाउन सकिन्छ।", en: "You can still send this photo if you want." })}</p>
+          </div>
+        )}
+      </div>
 
       <details className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs" data-testid="promise-form">
         <summary className="cursor-pointer text-base font-bold text-slate-900 sm:text-lg">

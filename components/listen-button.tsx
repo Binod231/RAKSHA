@@ -12,11 +12,14 @@ export function ListenButton({
   text,
   size = "md",
   tone = "light",
+  quiet = false,
 }: {
   id: string;
   text: string;
   size?: "md" | "lg";
   tone?: "light" | "dark";
+  /** show nothing, not an explanation, when listening is unavailable (used where the main button already explains) */
+  quiet?: boolean;
 }) {
   const { lang } = useLang();
   const ne = lang === "ne";
@@ -30,6 +33,7 @@ export function ListenButton({
       : "border-blue-900 bg-blue-900 text-white hover:bg-blue-800";
 
   if (!s.available) {
+    if (quiet) return null;
     return (
       <p className="text-xs text-slate-600" data-testid="listen-unavailable">
         {ne

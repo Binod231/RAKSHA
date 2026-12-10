@@ -1,3 +1,4 @@
+import { DisplayProvider } from "@/components/display";
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ne" translate="no" suppressHydrationWarning className={`${geist.variable} ${devanagari.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col text-slate-900">
         <LangProvider>
+          <DisplayProvider>
           <a
             href="#content"
             className="sr-only z-50 rounded-lg bg-blue-900 px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -48,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <Footer />
+          </DisplayProvider>
         </LangProvider>
       </body>
     </html>

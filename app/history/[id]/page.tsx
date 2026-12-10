@@ -89,6 +89,7 @@ export default function Detail({ params }: PageProps<"/history/[id]">) {
       <ResultView
         data={rowToResult(row)}
         title={row.title}
+        shareUrl={link}
         actions={
           <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs print:hidden">
             {link ? (
