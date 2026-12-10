@@ -2,10 +2,11 @@
  * A quick look at a photo of a contract before it is sent, to say "too dark", "blurry" and so on while the worker can
  * still retake it. It only warns. It never blocks an upload, and it cannot tell whether a page is cut off.
  */
-export type PhotoIssue = "dark" | "bright" | "blurry" | "small";
+// There is no "too bright" check: a white page is bright by nature, and a test on real sample pages flagged every one.
+export type PhotoIssue = "dark" | "blurry" | "small";
 
 // blurry: sharp sample pages measure 1600-2400 on this scale, the same pages blurred by 2 px measure about 50.
-export const THRESHOLDS = { dark: 70, bright: 225, blurry: 120, smallPx: 1000 } as const;
+export const THRESHOLDS = { dark: 70, blurry: 120, smallPx: 1000 } as const;
 
 /** Mean brightness 0..255 and the variance of the Laplacian (low = few sharp edges = blurry), on a grey image. */
 export function measure(gray: ArrayLike<number>, w: number, h: number) {
@@ -32,7 +33,6 @@ export function assess(gray: ArrayLike<number>, w: number, h: number, originalMa
   const { mean, sharpness } = measure(gray, w, h);
   const out: PhotoIssue[] = [];
   if (mean < THRESHOLDS.dark) out.push("dark");
-  if (mean > THRESHOLDS.bright) out.push("bright");
   if (sharpness < THRESHOLDS.blurry) out.push("blurry");
   if (originalMaxSide < THRESHOLDS.smallPx) out.push("small");
   return out;
@@ -40,7 +40,6 @@ export function assess(gray: ArrayLike<number>, w: number, h: number, originalMa
 
 export const PHOTO_ADVICE: Record<PhotoIssue, { ne: string; en: string }> = {
   dark: { ne: "फोटो अँध्यारो छ। बत्ती वा उज्यालो ठाउँमा खिच्नुहोस्।", en: "The photo is dark. Take it near a light or window." },
-  bright: { ne: "फोटो धेरै चम्किलो छ। प्रकाश कागजमा सिधा नपर्ने गरी खिच्नुहोस्।", en: "The photo is too bright. Avoid glare on the paper." },
   blurry: { ne: "फोटो धमिलो हुन सक्छ। फोन स्थिर राखेर फेरि खिच्नुहोस्।", en: "The photo may be blurry. Hold the phone steady and take it again." },
   small: { ne: "फोटो सानो छ। कागजको नजिकबाट खिच्नुहोस्।", en: "The photo is small. Move closer to the paper." },
 };

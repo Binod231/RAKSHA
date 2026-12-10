@@ -22,7 +22,7 @@ const smeared = () => {
 describe("photo check", () => {
   it("a sharp, well lit page has no issue", () => assert.deepEqual(assess(stripes(), W, H, 3000), []));
   it("a dark photo is flagged dark", () => assert.ok(assess(flat(20), W, H, 3000).includes("dark")));
-  it("a washed out photo is flagged bright", () => assert.ok(assess(flat(250), W, H, 3000).includes("bright")));
+  it("a bright white page is not called dark", () => assert.ok(!assess(flat(245), W, H, 3000).includes("dark")));
   it("a smeared photo is flagged blurry and a sharp one is not", () => {
     assert.ok(assess(smeared(), W, H, 3000).includes("blurry"));
     assert.ok(!assess(stripes(), W, H, 3000).includes("blurry"));
