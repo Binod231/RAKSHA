@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ne" className={`${geist.variable} ${devanagari.variable} h-full antialiased`}>
+    <html lang="ne" translate="no" suppressHydrationWarning className={`${geist.variable} ${devanagari.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col text-slate-900">
         <LangProvider>
           <a

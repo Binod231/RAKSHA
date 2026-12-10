@@ -7,6 +7,10 @@ import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 const url = () => process.env.AMPLIFY_BACKEND_URL!;
 const key = () => process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!;
 
+export function hasPublicBackendConfiguration(): boolean {
+  return Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY);
+}
+
 /** The signed-in user of this request, or null. Needs the browser client's sessionStore: 'cookie'. */
 export async function currentUser(): Promise<{ id: string; email?: string } | null> {
   const auth = createServerAuth({
@@ -26,5 +30,8 @@ export function adminClient() {
 
 /** anon client for public reference data such as the agency register. */
 export function publicClient() {
+  if (!hasPublicBackendConfiguration()) {
+    throw new Error("Amplify backend is not configured. Set AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY.");
+  }
   return createClient(url(), key());
 }

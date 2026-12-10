@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { nameTokens } from "@/lib/agency";
 import { liveAgencies } from "@/lib/dofe";
-import { publicClient } from "@/lib/server";
+import { hasPublicBackendConfiguration, publicClient } from "@/lib/server";
 import { applyAgencies } from "@/lib/syncdb";
 
 // Agency search. Asks DoFE's own site first so the status is current, stores anything that changed, and falls back
@@ -15,9 +15,15 @@ const sortRows = (rows: Row[]) => rows.sort((a, b) => (ORDER[a.status] ?? 9) - (
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
-  const db = publicClient();
 
   if (sp.get("stats")) {
+    if (!hasPublicBackendConfiguration()) {
+      return NextResponse.json(
+        { total: 0, counts: Object.fromEntries(STATUSES.map((status) => [status, 0])), lastSync: null },
+        { headers: { "Cache-Control": "public, max-age=60" } },
+      );
+    }
+    const db = publicClient();
     const counts = await Promise.all(
       STATUSES.map(async (s) => {
         const { count } = await db.from("agencies").select("licence_no", { count: "exact", head: true }).eq("status", s);
@@ -33,6 +39,10 @@ export async function GET(req: Request) {
   }
 
   if (sp.get("changes")) {
+    if (!hasPublicBackendConfiguration()) {
+      return NextResponse.json({ changes: [] }, { headers: { "Cache-Control": "public, max-age=60" } });
+    }
+    const db = publicClient();
     const { data } = await db.from("agency_changes").select("kind, ref, name, old_status, new_status, changed_at").order("changed_at", { ascending: false }).limit(15);
     return NextResponse.json({ changes: data ?? [] }, { headers: { "Cache-Control": "public, max-age=60" } });
   }
@@ -56,6 +66,10 @@ export async function GET(req: Request) {
   }
 
   // 2) our last copy
+  if (!hasPublicBackendConfiguration()) {
+    return NextResponse.json({ results: [], live: false }, { headers: none });
+  }
+  const db = publicClient();
   let rows: Row[] = [];
   if (isNo) {
     const { data } = await db.from("agencies").select(COLS).like("licence_no", `${q.replace(/[\s%_]/g, "")}%`).limit(10);

@@ -3,16 +3,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { UI, useLang, useT } from "./lang";
-import { LanguagesIcon } from "./icons";
+import { BuildingIcon, FileTextIcon, LanguagesIcon, ShieldAlertIcon } from "./icons";
 import { Logo } from "./logo";
+import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
+import styles from "./header.module.css";
 
 export function Header() {
   const t = useT();
   const { lang, setLang } = useLang();
   const pathname = usePathname();
-  const [state, setState] = useState<"checking" | "out" | "in">("checking");
+  // Checked here, not imported from lib/backend, so the large login client stays out of the first load.
+  const backendReady = Boolean(process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY);
+  const [state, setState] = useState<"checking" | "out" | "in">(backendReady ? "checking" : "out");
 
   useEffect(() => {
+    if (!backendReady) return;
     let cancelled = false;
     const refresh = async () => {
       // The login client is large, so it is loaded after the page is shown rather than with it.
@@ -26,7 +31,7 @@ export function Header() {
       cancelled = true;
       window.removeEventListener("raksha-auth", refresh);
     };
-  }, []);
+  }, [backendReady]);
 
   async function signOut() {
     const { backend } = await import("@/lib/backend");
@@ -36,42 +41,34 @@ export function Header() {
   }
 
   const items = [
-    { href: "/analyze", label: t(UI.analyze) },
-    { href: "/agencies", label: lang === "ne" ? "एजेन्सी जाँच" : "Agencies" },
-    { href: "/verify", label: lang === "ne" ? "परमिट जाँच" : "Permit check" },
-    ...(state === "in" ? [{ href: "/history", label: t(UI.history) }] : []),
+    { href: "/analyze", label: t(UI.analyze), Icon: FileTextIcon },
+    { href: "/agencies", label: lang === "ne" ? "एजेन्सी जाँच" : "Agencies", Icon: BuildingIcon },
+    { href: "/verify", label: lang === "ne" ? "परमिट जाँच" : "Permit check", Icon: ShieldAlertIcon },
+    ...(state === "in" ? [{ href: "/history", label: t(UI.history), Icon: FileTextIcon }] : []),
   ];
-  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(href));
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-lg print:hidden">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
-        <Link href="/" className="rounded-lg">
+      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <Link href="/" aria-label="Raksha" className="rounded-lg">
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
-        <nav className="flex items-center gap-1.5" aria-label="Main">
-          <div className="hidden items-center gap-0.5 md:flex">
-            {items.map((i) => (
-              <Link
-                key={i.href}
-                href={i.href}
-                aria-current={isActive(i.href) ? "page" : undefined}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                  isActive(i.href) ? "bg-blue-50 text-blue-900" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-                }`}
-              >
-                {i.label}
-              </Link>
-            ))}
-          </div>
+        <nav className="hidden justify-self-center lg:block" aria-label="Main">
+          <LiquidGlassTabBar items={items} pathname={pathname} />
+        </nav>
+
+        <div className="flex items-center justify-self-end gap-1.5 lg:gap-3">
           <button
+            type="button"
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
-            aria-label={lang === "ne" ? "भाषा बदल्नुहोस्: English" : "Switch language: नेपाली"}
+            className={styles.languageButton}
+            aria-label="Switch language"
           >
-            <LanguagesIcon className="h-4 w-4 text-blue-700" />
-            <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+            <span className={styles.languageButtonInner}>
+              <LanguagesIcon className={styles.languageButtonIcon} />
+              <span className={styles.languageButtonText}>{lang === "ne" ? "English" : "नेपाली"}</span>
+            </span>
           </button>
           {state === "in" && (
             <button
@@ -84,31 +81,22 @@ export function Header() {
           {state === "out" && (
             <Link
               href="/sign-in"
-              className="whitespace-nowrap rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white shadow-card transition-colors hover:bg-blue-800"
+              className={styles.signInButton}
             >
-              {t(UI.signIn)}
+              <span className={styles.signInButtonTop}>{t(UI.signIn)}</span>
+              <span className={styles.signInButtonBottom} aria-hidden="true" />
+              <span className={styles.signInButtonBase} aria-hidden="true" />
             </Link>
           )}
-        </nav>
+        </div>
       </div>
 
       {/* Phones: the main links as a scrollable row, so nothing is hidden. */}
-      <nav aria-label="Sections" className="border-t border-slate-100 md:hidden">
-        <div className="mx-auto flex max-w-5xl gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
-          {items.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              aria-current={isActive(i.href) ? "page" : undefined}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                isActive(i.href) ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
-            >
-              {i.label}
-            </Link>
-          ))}
+      <nav aria-label="Main" className="border-t border-slate-100 lg:hidden">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
+          <LiquidGlassTabBar items={items} pathname={pathname} className="min-w-0 flex-1" />
           {state === "in" && (
-            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-1.5 text-sm font-semibold text-slate-700 sm:hidden">
+            <button onClick={signOut} className="shrink-0 rounded-full bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-700 sm:hidden">
               {t(UI.signOut)}
             </button>
           )}

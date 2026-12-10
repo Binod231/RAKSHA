@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { nameTokens } from "@/lib/agency";
-import { publicClient } from "@/lib/server";
+import { hasPublicBackendConfiguration, publicClient } from "@/lib/server";
 
 // Searches the copy of DoFE's public lists of approved medical centres, orientation centres and insurers.
 const KINDS = ["medical", "orientation", "insurance"] as const;
@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   if (q.length < 2) return NextResponse.json({ results: [] }, { headers });
   const tokens = nameTokens(q).sort((a, b) => b.length - a.length);
   if (!tokens.length) return NextResponse.json({ results: [] }, { headers });
+  if (!hasPublicBackendConfiguration()) return NextResponse.json({ results: [] }, { headers });
   // tokens are [a-z0-9] only, so no wildcard or quote can reach the query
   const { data } = await publicClient().from("providers").select(COLS).eq("kind", kind).ilike("name", `%${tokens[0]}%`).limit(300);
   const rows = (data ?? [])

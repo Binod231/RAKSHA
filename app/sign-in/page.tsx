@@ -1,6 +1,8 @@
 "use client";
+// From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/big-cougar-25
+// MIT License, Copyright (c) mobinkakei (Mobeen)
 import { useState, type FormEvent } from "react";
-import { backend } from "@/lib/backend";
+import { backend, hasBackendConfiguration } from "@/lib/backend";
 import { UI, useT } from "@/components/lang";
 import { LogoMark } from "@/components/logo";
 
@@ -15,12 +17,22 @@ const MESSAGES: Record<string, { ne: string; en: string }> = {
 
 export default function SignIn() {
   const t = useT();
+  const backendReady = hasBackendConfiguration();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!backendReady) {
+      setError(
+        t({
+          ne: "खाता प्रयोग गर्न Amplify backend कन्फिगर गर्नुहोस्।",
+          en: "Configure the Amplify backend to use sign-in or sign-up.",
+        }),
+      );
+      return;
+    }
     setBusy(true);
     setError(null);
     const f = new FormData(e.currentTarget);
@@ -48,67 +60,84 @@ export default function SignIn() {
     window.location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/analyze";
   }
 
-  const input =
-    "mt-1 w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-base text-slate-900 focus:border-blue-800 focus:bg-white";
   return (
-    <div className="card mx-auto max-w-md p-6 sm:p-8">
-      <LogoMark className="mb-4 h-12 w-12 drop-shadow-sm" />
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">
-        {mode === "in" ? t(UI.signIn) : t(UI.signUp)}
-      </h1>
-      <p className="mt-1.5 text-sm text-slate-600">
+    <section className="rise mx-auto mt-6 w-full max-w-sm rounded-xl border border-slate-100 bg-white text-slate-700 shadow-md">
+      <header className="relative mx-4 -mt-6 mb-4 grid h-28 place-items-center overflow-hidden rounded-xl bg-gradient-to-tr from-cyan-600 to-cyan-400 text-white shadow-lg shadow-cyan-500/40">
+        <div className="flex flex-col items-center gap-1">
+          <LogoMark className="h-8 w-8 drop-shadow-sm" />
+          <h1 className="text-3xl font-semibold leading-snug tracking-normal text-white">
+            {mode === "in" ? t(UI.signIn) : t(UI.signUp)}
+          </h1>
+        </div>
+      </header>
+      <p className="px-6 text-sm text-slate-600">
         {t({
           ne: "सम्झौता जाँच्न र नतिजा सुरक्षित राख्न साइन इन चाहिन्छ।",
           en: "Sign in is needed to check a contract and to keep your results.",
         })}
       </p>
-      <form onSubmit={submit} className="mt-5 space-y-4">
+      {!backendReady && (
+        <p role="status" className="mx-6 mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-3.5 py-2.5 text-sm text-cyan-950">
+          {t({
+            ne: "स्थानीय पूर्वावलोकन: खाता प्रयोग गर्न Amplify backend कन्फिगर गर्नुहोस्।",
+            en: "Local preview: configure an Amplify backend to use accounts.",
+          })}
+        </p>
+      )}
+      <form onSubmit={submit} className="flex flex-col gap-4 p-6">
         {mode === "up" && (
-          <label className="block text-sm">
-            <span className="font-semibold text-slate-700">{t(UI.name)}</span>
-            <input name="name" autoComplete="name" className={input} />
-          </label>
+          <div className="auth-field">
+            <input id="name" name="name" autoComplete="name" placeholder=" " />
+            <label htmlFor="name">{t(UI.name)}</label>
+          </div>
         )}
-        <label className="block text-sm">
-          <span className="font-semibold text-slate-700">{t(UI.email)}</span>
-          <input name="email" type="email" required autoComplete="email" className={input} />
-        </label>
-        <label className="block text-sm">
-          <span className="font-semibold text-slate-700">{t(UI.password)}</span>
+        <div className="auth-field">
+          <input id="email" name="email" type="email" required autoComplete="email" placeholder=" " />
+          <label htmlFor="email">{t(UI.email)}</label>
+        </div>
+        <div className="auth-field">
           <input
+            id="password"
             name="password"
             type="password"
             required
             minLength={8}
             autoComplete={mode === "in" ? "current-password" : "new-password"}
-            className={input}
+            placeholder=" "
           />
-        </label>
+          <label htmlFor="password">{t(UI.password)}</label>
+        </div>
         {error && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
             {error}
           </p>
         )}
         <button
-          disabled={busy}
-          className="w-full rounded-xl bg-blue-900 px-4 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800 disabled:opacity-60"
+          disabled={busy || !backendReady}
+          className="w-full select-none rounded-lg bg-gradient-to-tr from-cyan-600 to-cyan-400 px-6 py-3 text-center text-xs font-bold uppercase text-white shadow-md shadow-cyan-500/20 transition-all hover:shadow-lg hover:shadow-cyan-500/40 active:opacity-85 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
         >
           {busy ? "…" : mode === "in" ? t(UI.signIn) : t(UI.signUp)}
         </button>
       </form>
-      <div className="mt-5 border-t border-slate-100 pt-4 text-sm">
+      <div className="mt-6 flex justify-center px-6 pb-6 text-sm font-light leading-normal">
+        <span>
+          {mode === "in"
+            ? t({ ne: "खाता छैन?", en: "Don't have an account?" })
+            : t({ ne: "खाता छ?", en: "Have an account?" })}
+        </span>
         <button
-          className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-950"
+          type="button"
+          className="ml-1 font-bold text-cyan-600 transition-colors hover:text-cyan-700"
           onClick={() => {
             setMode(mode === "in" ? "up" : "in");
             setError(null);
           }}
         >
           {mode === "in"
-            ? t({ ne: "खाता छैन? खाता खोल्नुहोस्", en: "No account? Create one" })
-            : t({ ne: "खाता छ? साइन इन गर्नुहोस्", en: "Have an account? Sign in" })}
+            ? t({ ne: "खाता खोल्नुहोस्", en: "Sign up" })
+            : t({ ne: "साइन इन गर्नुहोस्", en: "Sign in" })}
         </button>
       </div>
-    </div>
+    </section>
   );
 }
