@@ -163,7 +163,7 @@ export default function Home() {
             </ul>
           </div>
           {/* Pushed to the right edge so the worker, the contract and the flight path in the background stay visible. */}
-          <div className="lg:-mr-10 lg:justify-self-end xl:-mr-24">
+          <div className="mx-auto w-[300px] max-w-full lg:mx-0 lg:justify-self-end xl:-mr-20">
             <HoloResultCard ne={ne} />
           </div>
         </div>
