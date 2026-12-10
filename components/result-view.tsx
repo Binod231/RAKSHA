@@ -219,7 +219,7 @@ export function ResultView({
               <FlagCard key={f.id} f={f} open={i < 2} />
             ))}
           </ul>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             {lang === "ne" ? "कारण र के गर्ने हेर्न हरेक झण्डामा थिच्नुहोस्।" : "Tap a flag to see why it matters and what to do."}
           </p>
         </section>

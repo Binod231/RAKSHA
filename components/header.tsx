@@ -49,7 +49,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white print:hidden">
       <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <Link href="/" aria-label="Raksha" className="rounded-lg">
+        <Link href="/" className="rounded-lg">
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
 
@@ -62,7 +62,6 @@ export function Header() {
             type="button"
             onClick={() => setLang(lang === "ne" ? "en" : "ne")}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors hover:border-blue-300 hover:bg-blue-50"
-            aria-label="Switch language"
           >
             <LanguagesIcon className="h-4 w-4 text-blue-800" />
             <span>{lang === "ne" ? "English" : "नेपाली"}</span>
