@@ -30,7 +30,7 @@ export function Logo({ tone = "dark", sub }: { tone?: "dark" | "light"; sub?: st
     <span className="flex items-center gap-2.5">
       <LogoMark className="h-9 w-9 drop-shadow-sm sm:h-10 sm:w-10" />
       <span className="flex flex-col leading-none">
-        <span className={`text-lg font-extrabold tracking-tight sm:text-xl ${tone === "light" ? "text-white" : "text-blue-950"}`}>
+        <span translate="no" suppressHydrationWarning className={`text-lg font-extrabold tracking-tight sm:text-xl ${tone === "light" ? "text-white" : "text-blue-950"}`}>
           रक्षा <span className={tone === "light" ? "text-blue-200" : "text-blue-700"}>Raksha</span>
         </span>
         {sub && <span className={`mt-1 hidden text-[11px] font-medium sm:block ${tone === "light" ? "text-blue-200/90" : "text-slate-500"}`}>{sub}</span>}

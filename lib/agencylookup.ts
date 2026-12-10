@@ -1,7 +1,7 @@
 import "server-only";
 import { nameTokens, type AgencyRow } from "./agency";
 import { liveAgencies, type DofeAgency } from "./dofe";
-import { publicClient } from "./server";
+import { hasPublicBackendConfiguration, publicClient } from "./server";
 import { applyAgencies } from "./syncdb";
 
 export type Candidates = { rows: (AgencyRow & { snapshot_date?: string })[]; live: boolean };
@@ -36,6 +36,7 @@ export async function agencyCandidates(name?: string | null, licenceNo?: string 
 const COLS = "name, licence_no, status, district, address, snapshot_date";
 
 async function dbCandidates(name?: string | null, licenceNo?: string | null) {
+  if (!hasPublicBackendConfiguration()) return [];
   const db = publicClient();
   const out: (AgencyRow & { snapshot_date?: string })[] = [];
   if (licenceNo?.trim()) {
