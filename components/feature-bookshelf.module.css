@@ -8,6 +8,9 @@
 }
 
 .shelf {
+  /* the open book and its cover are sized from the shelf's own width (cqw), so both always fit */
+  container-type: inline-size;
+  --open-actual: min(var(--open-width), calc(100cqw - 5 * (var(--spine-width) + var(--book-gap)) - 2px));
   position: relative;
   display: flex;
   min-height: 346px;
@@ -29,11 +32,11 @@
   transition: flex-basis 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* The open book takes the shelf's free width (a percentage of the shelf, not of the screen), capped at
-   --open-width, so it always fits: the five closed spines and the gaps are taken off first. */
+/* The open book takes the shelf's free width, capped at --open-width: the five closed spines and the gaps are
+   taken off first, so it fits on the narrowest phones. */
 .slot[data-open="true"] {
   z-index: 3;
-  flex-basis: min(var(--open-width), calc(100% - 5 * (var(--spine-width) + var(--book-gap)) - 2px));
+  flex-basis: var(--open-actual);
 }
 
 .shelfEdge {
@@ -124,7 +127,7 @@ button.book:not(:disabled):hover {
   position: absolute;
   inset: 0 auto 0 var(--spine-width);
   display: flex;
-  width: calc(var(--open-width) - var(--spine-width));
+  width: calc(var(--open-actual) - var(--spine-width));
   flex-direction: column;
   align-items: flex-start;
   overflow: hidden;
