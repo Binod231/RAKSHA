@@ -2,10 +2,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { DISTRICTS, PROVINCES, type ProvinceId } from "@/lib/districts";
 import { destinationName, destinationOf, type CountryCount, type ProvinceCountry } from "@/lib/destinations";
+import { destinationChecks, isFreeVisaDestination } from "@/lib/destination-rules";
 import { centroid } from "@/lib/geo";
 import { byProvince, ranks, type DistrictCount, type Metric, type Period } from "@/lib/migration";
 import { DISTRICT_PATHS, MAP_SIZE, PROVINCE_PATHS, type Box } from "@/lib/nepal-map";
 import { digits, fmt } from "@/lib/format";
+import Link from "next/link";
 import { useLang } from "./lang";
 
 /**
@@ -176,6 +178,8 @@ export function MigrationMap() {
   const [picked, setPicked] = useState<string | null>(null);
   const [tour, setTour] = useState<string | null>(null);
   const [hoverDest, setHoverDest] = useState<string | null>(null);
+  // the destination whose "before you sign" checks are open under the map
+  const [openDest, setOpenDest] = useState<{ country: string; name_en: string } | null>(null);
   const [onScreen, setOnScreen] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -702,7 +706,12 @@ export function MigrationMap() {
                 <button
                   key={d.row.country}
                   type="button"
-                  tabIndex={-1}
+                  onClick={() => {
+                    used();
+                    setOpenDest((cur) => (cur?.country === d.row.country ? null : d.row));
+                  }}
+                  aria-pressed={openDest?.country === d.row.country}
+                  aria-label={ne ? `${destinationName(d.row, ne)}: हस्ताक्षरअघि जाँच्ने कुरा` : `${destinationName(d.row, ne)}: what to check before signing`}
                   onPointerEnter={() => setHoverDest(d.row.country)}
                   onPointerLeave={() => setHoverDest(null)}
                   className={`pointer-events-auto absolute inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-[3px] text-[11px] font-bold leading-tight transition-colors duration-200 ${
@@ -755,11 +764,64 @@ export function MigrationMap() {
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a6d3b]">{destHeading}</p>
           <ul className="mt-1.5 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]">
             {destList.map((d) => (
-              <li key={d.row.country} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold">
-                {destinationName(d.row, ne)} <span className="tabular-nums text-[#b5232f]">{fmt(d.value, lang)}</span>
+              <li key={d.row.country} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setOpenDest((cur) => (cur?.country === d.row.country ? null : d.row))}
+                  aria-pressed={openDest?.country === d.row.country}
+                  className={`min-h-9 rounded-full border px-3 py-1 text-xs font-bold ${
+                    openDest?.country === d.row.country ? "border-blue-900 bg-blue-900 text-white" : "border-slate-200 bg-white text-slate-900"
+                  }`}
+                >
+                  {destinationName(d.row, ne)} <span className={`tabular-nums ${openDest?.country === d.row.country ? "text-[#ffc2cc]" : "text-[#b5232f]"}`}>{fmt(d.value, lang)}</span>
+                </button>
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* "Going to UAE? Before you sign": only rules the contract check applies, each with its source */}
+      {openDest && (
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5" role="region" aria-live="polite" aria-label={ne ? "हस्ताक्षरअघि जाँच्ने कुरा" : "Before you sign"} data-testid="dest-checks">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-base font-bold text-slate-950 sm:text-lg">
+                {ne ? `${destinationName(openDest, ne)} जाँदै हुनुहुन्छ? हस्ताक्षरअघि जाँच्नुहोस्:` : `Going to ${destinationName(openDest, ne)}? Before you sign:`}
+              </p>
+              {isFreeVisaDestination(openDest.country) && (
+                <p className="mt-0.5 text-xs font-semibold text-[#8a6d3b]">{ne ? "निःशुल्क भिसा, निःशुल्क टिकट नीतिको देश" : "A free-visa free-ticket country"}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpenDest(null)}
+              className="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              {ne ? "बन्द" : "Close"}
+            </button>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {destinationChecks(openDest.country).map((c) => (
+              <li key={c.id} className="flex gap-2.5 text-sm text-slate-800">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#b5232f]" aria-hidden="true" />
+                <span>
+                  {ne ? c.text.ne : c.text.en}{" "}
+                  <a href={c.source.url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-900 underline underline-offset-2">
+                    {ne ? "स्रोत" : "Source"}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <Link href="/analyze" className="btn-primary text-sm">
+              {ne ? "आफ्नो सम्झौता जाँच्नुहोस्" : "Check your contract"}
+            </Link>
+            <Link href="/agencies" className="btn-secondary text-sm">
+              {ne ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
+            </Link>
+          </div>
         </div>
       )}
 

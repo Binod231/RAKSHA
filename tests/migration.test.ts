@@ -6,6 +6,7 @@ import { byProvince, defaultPeriod, ranks, type Period } from "../lib/migration"
 import { SyncPayload } from "../lib/migration-sync";
 import { centroid } from "../lib/geo";
 import { destinationOf, mergeCountries } from "../lib/destinations";
+import { destinationChecks, isFreeVisaDestination } from "../lib/destination-rules";
 import { DISTRICT_PATHS, PROVINCE_PATHS } from "../lib/nepal-map";
 
 // The real Asoj 2083 table as scripts/migration/fetch-dofe.py reads it from DoFE's monthly report.
@@ -119,5 +120,29 @@ describe("destination countries", () => {
     p.countries[0].all_total += 1;
     p.countries[0].all_male += 1;
     assert.equal(SyncPayload.safeParse(p).success, false);
+  });
+});
+
+describe("before-you-sign checks on the map", () => {
+  it("gives the seven free-visa countries the employer-pays and fee-cap rules", () => {
+    for (const id of ["uae", "qatar", "saudi-arabia", "kuwait", "oman", "bahrain", "malaysia"]) {
+      assert.ok(isFreeVisaDestination(id), id);
+      const ids = destinationChecks(id).map((c) => c.id);
+      assert.ok(ids.includes("free-visa") && ids.includes("fee-cap"), id);
+    }
+  });
+  it("never claims the fee cap for other countries", () => {
+    for (const id of ["japan", "south-korea", "romania", "croatia", "mauritius"]) {
+      assert.equal(isFreeVisaDestination(id), false, id);
+      const ids = destinationChecks(id).map((c) => c.id);
+      assert.ok(ids.includes("not-free-visa") && !ids.includes("fee-cap"), id);
+    }
+  });
+  it("always checks the passport and the agency, and cites a source for every line", () => {
+    for (const id of ["uae", "japan"]) {
+      const checks = destinationChecks(id);
+      assert.ok(checks.some((c) => c.id === "passport") && checks.some((c) => c.id === "agency"));
+      for (const c of checks) assert.match(c.source.url, /^https:\/\//);
+    }
   });
 });
