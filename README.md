@@ -75,7 +75,7 @@ Not done: live camera guidance, audio sharing (it would need a paid server-side 
 | Destinations by province, 2080/81 | Same report, Table 3.2 | each province's top 10 countries plus "others", first-time approvals |
 | Approvals by district and destination, each month | DoFE monthly progress reports (district-wise and country-wise tables) | destinations for all of Nepal only |
 
-Every table is accepted only if its rows add up to the report's own total. Destinations are never published by district, so the map shows a province's destinations for a year and national destinations for a month, and says which. Counts are labour approvals, not people, and leave out work in India, which needs no approval. A daily job (`.github/workflows/sync-migration.yml`) looks for new DoFE monthly reports, reads both tables with `scripts/migration/fetch-dofe.py`, and sends them to `/api/sync?part=migration`, which checks them again before storing. The annual province table is read by hand with `scripts/migration/parse-annual-provinces.py` when a new report comes out. District-level destinations would need DoFE to release a district-by-country table (for example under the Right to Information Act).
+Tap a destination and a short "Before you sign" panel lists only rules the contract check already applies, each with its source: for the seven free-visa free-ticket countries, the employer pays the visa and ticket and the service charge is at most NPR 10,000; for any other country, confirm the legal fee with DoFE; everywhere, keep your passport and check the agency's licence. Every table is accepted only if its rows add up to the report's own total. Destinations are never published by district, so the map shows a province's destinations for a year and national destinations for a month, and says which. Counts are labour approvals, not people, and leave out work in India, which needs no approval. A daily job (`.github/workflows/sync-migration.yml`) looks for new DoFE monthly progress reports (it added Kartik 2083 on its first run), reads both tables with `scripts/migration/fetch-dofe.py`, and sends them to `/api/sync?part=migration`, which checks them again before storing. The annual province table is read by hand with `scripts/migration/parse-annual-provinces.py` when a new report comes out. District-level destinations would need DoFE to release a district-by-country table (for example under the Right to Information Act).
 
 **Kept current with DoFE.** Each agency check asks DoFE's own site first (4 s timeout), so the status is read at that moment. If DoFE is slow or down, the app falls back to its last copy and says so on screen. Anything that changed is written back. A scheduled GitHub Actions job (every 6 hours, `.github/workflows/sync-dofe.yml`) calls the secret-protected `/api/sync` endpoint, refreshes the whole register and the provider lists, and records every new record and every status change in `agency_changes`. Amplify Gen 3 has no built-in scheduler, so the schedule lives outside the backend, as the Amplify guidance recommends.
 
@@ -180,7 +180,7 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 114 unit tests, no AWS credentials needed
+npm test            # 117 unit tests, no AWS credentials needed
 npm run build
 ```
 
