@@ -135,12 +135,16 @@ def parse_countries(text, want_all, want_new):
     return rows
 
 
+# Only progress reports carry the district and country tables; the list also has tenders, renewals and vacancy notices.
+PROGRESS = re.compile(r"progress|pragati|प्रगति|मसान्त", re.I)
+
+
 def report_pdfs():
-    """PDF links on DoFE's report list, newest first."""
+    """PDF links in the progress-report posts on DoFE's report list, newest first."""
     page = get(LIST_URL).decode("utf-8", "replace")
     seen, out = set(), []
-    for href in re.findall(r'href="(/content/\d+/[^"]+)"', page):
-        if href in seen:
+    for href, title in re.findall(r'href="(/content/\d+/[^"]+)"[^>]*>(.*?)</a>', page, re.S):
+        if href in seen or not PROGRESS.search(href + " " + html.unescape(re.sub(r"<[^>]+>", " ", title))):
             continue
         seen.add(href)
         try:
@@ -164,11 +168,21 @@ def main():
         if url in known:
             continue
         with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+            body = None
+            for attempt in (1, 2):  # DoFE's file server sometimes drops a connection; one retry, then move on
+                try:
+                    body = get(url, timeout=120)
+                    break
+                except Exception as e:
+                    if attempt == 2:
+                        print(f"::warning::could not download {url} (will retry tomorrow): {e}")
+            if body is None:
+                continue
+            f.write(body); f.flush()
             try:
-                f.write(get(url, timeout=120)); f.flush()
                 data = parse_report(f.name, url)
-            except Exception as e:
-                print(f"::warning::could not read {url}: {e}")
+            except Exception as e:  # a real report that cannot be read must be looked at
+                print(f"::error::could not read the tables in {url}: {e}")
                 failed += 1
                 continue
         if not data:
