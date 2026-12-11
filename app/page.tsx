@@ -130,15 +130,18 @@ export default function Home() {
       {/* The hero sits directly on the illustrated sky of the site background. */}
       <section className="relative z-10 px-1 pb-6 pt-2 text-slate-900 sm:px-2 sm:pb-10 sm:pt-6">
         {/* Wider than the rest of the page, so the map on the right can be large. */}
-        <div className="relative left-1/2 grid w-[min(82rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-8 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] lg:gap-10">
-          <div className="rise lg:pl-4">
+        {/* One column (text, then the map) until the screen is wide enough for both side by side. Every column is
+            minmax(0, ...), so a long line inside the map (the destinations row on phones) scrolls in its own box
+            instead of widening the page. */}
+        <div className="relative left-1/2 grid w-[min(82rem,calc(100vw-1.5rem))] -translate-x-1/2 grid-cols-1 items-center gap-8 xl:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] xl:gap-10">
+          <div className="rise min-w-0 xl:pl-4">
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-5xl xl:leading-[1.12]">{t(UI.tagline)}</h1>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg xl:max-w-md">
               {ne
                 ? "सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ र कानूनसँग जाँच्छ।"
                 : "Photograph your contract. Raksha explains it in Nepali and checks it against Nepal's law."}
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link href="/analyze" className="btn-primary w-full sm:w-auto">
                 <span>{t(UI.analyze)}</span>
                 <ArrowRightIcon className="h-4 w-4" />

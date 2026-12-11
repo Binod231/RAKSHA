@@ -412,7 +412,9 @@ export function MigrationMap() {
 
   // The name tag sits just above the chosen place and stays inside the map.
   const [fx, fy] = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : [0, 0];
-  const tagLeft = Math.min(90, Math.max(10, (fx / MAP_SIZE.width) * 100));
+  const tagLeft = Math.min(97, Math.max(3, (fx / MAP_SIZE.width) * 100));
+  // near the left or right edge the tag hangs inwards, so it is never cut off on a narrow screen
+  const tagShift = tagLeft < 22 ? "-12px" : tagLeft > 78 ? "calc(-100% + 12px)" : "-50%";
   const tagTop = (fy / MAP_SIZE.height) * 100;
   const tagBelow = tagTop < 22;
 
@@ -428,7 +430,7 @@ export function MigrationMap() {
     <section
       ref={box}
       aria-labelledby="map-title"
-      className="relative rounded-[28px] border border-slate-200 bg-white p-4 text-slate-900 shadow-lift sm:p-6"
+      className="relative min-w-0 max-w-full rounded-[28px] border border-slate-200 bg-white p-4 text-slate-900 shadow-lift sm:p-6"
       data-testid="migration-map"
       onPointerEnter={() => {
         pointerIn.current = true;
@@ -729,7 +731,7 @@ export function MigrationMap() {
             style={{
               left: `${tagLeft}%`,
               top: `${tagTop}%`,
-              transform: `translate(-50%, ${tagBelow ? "14px" : "calc(-100% - 14px)"})`,
+              transform: `translate(${tagShift}, ${tagBelow ? "14px" : "calc(-100% - 14px)"})`,
               transition: reduce ? undefined : "left 380ms cubic-bezier(.22,.9,.24,1), top 380ms cubic-bezier(.22,.9,.24,1)",
             }}
             aria-hidden="true"
@@ -745,9 +747,9 @@ export function MigrationMap() {
 
       {/* phones: the destinations as one scrollable row, since labels on a small map would be too small */}
       {data && destList.length > 0 && (
-        <div className="mt-3 sm:hidden">
+        <div className="mt-3 min-w-0 sm:hidden">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a6d3b]">{destHeading}</p>
-          <ul className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <ul className="mt-1.5 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]">
             {destList.map((d) => (
               <li key={d.row.country} className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold">
                 {destinationName(d.row, ne)} <span className="tabular-nums text-[#b5232f]">{fmt(d.value, lang)}</span>
