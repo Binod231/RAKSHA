@@ -29,9 +29,11 @@
   transition: flex-basis 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* The open book takes the shelf's free width (a percentage of the shelf, not of the screen), capped at
+   --open-width, so it always fits: the five closed spines and the gaps are taken off first. */
 .slot[data-open="true"] {
   z-index: 3;
-  flex-basis: var(--open-width);
+  flex-basis: min(var(--open-width), calc(100% - 5 * (var(--spine-width) + var(--book-gap)) - 2px));
 }
 
 .shelfEdge {
@@ -235,7 +237,7 @@ button.book:not(:disabled):hover {
 @media (max-width: 640px) {
   .stage {
     --spine-width: 26px;
-    --open-width: calc(100vw - 177px);
+    --open-width: 288px;
     --book-gap: 3px;
   }
 
@@ -281,7 +283,7 @@ button.book:not(:disabled):hover {
 @media (max-width: 360px) {
   .stage {
     --spine-width: 22px;
-    --open-width: calc(100vw - 152px);
+    --open-width: 288px;
     --book-gap: 2px;
   }
 

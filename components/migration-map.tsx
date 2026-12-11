@@ -413,8 +413,8 @@ export function MigrationMap() {
   // The name tag sits just above the chosen place and stays inside the map.
   const [fx, fy] = focus && CENTRE[focus] ? toScreen(CENTRE[focus]) : [0, 0];
   const tagLeft = Math.min(97, Math.max(3, (fx / MAP_SIZE.width) * 100));
-  // near the left or right edge the tag hangs inwards, so it is never cut off on a narrow screen
-  const tagShift = tagLeft < 22 ? "-12px" : tagLeft > 78 ? "calc(-100% + 12px)" : "-50%";
+  // Near the left or right edge the tag is anchored by that edge (4 px in), so it is never cut off on a narrow screen.
+  const tagSide = tagLeft < 22 ? "left" : tagLeft > 78 ? "right" : "centre";
   const tagTop = (fy / MAP_SIZE.height) * 100;
   const tagBelow = tagTop < 22;
 
@@ -729,9 +729,13 @@ export function MigrationMap() {
           <div
             className="pointer-events-none absolute z-10 whitespace-nowrap"
             style={{
-              left: `${tagLeft}%`,
+              ...(tagSide === "left"
+                ? { left: `max(4px, calc(${tagLeft}% - 12px))` }
+                : tagSide === "right"
+                  ? { right: `max(4px, calc(${100 - tagLeft}% - 12px))` }
+                  : { left: `${tagLeft}%` }),
               top: `${tagTop}%`,
-              transform: `translate(${tagShift}, ${tagBelow ? "14px" : "calc(-100% - 14px)"})`,
+              transform: `translate(${tagSide === "centre" ? "-50%" : "0"}, ${tagBelow ? "14px" : "calc(-100% - 14px)"})`,
               transition: reduce ? undefined : "left 380ms cubic-bezier(.22,.9,.24,1), top 380ms cubic-bezier(.22,.9,.24,1)",
             }}
             aria-hidden="true"
