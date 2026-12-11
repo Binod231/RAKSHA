@@ -768,13 +768,13 @@ export function MigrationMap() {
       </p>
 
       {data && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600">
+        <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <span className="flex items-center gap-2" aria-hidden="true">
             {ne ? "कम" : "Fewer"}
             <span className="h-1.5 w-32 rounded-full bg-[linear-gradient(90deg,rgb(236_225_204),rgb(58_100_160),rgb(181_35_47))]" />
             {ne ? "धेरै" : "More"}
           </span>
-          <span className="min-w-0 flex-1 text-right">
+          <span className="min-w-0 flex-1 leading-relaxed sm:text-right">
             {ne ? "श्रम स्वीकृतिको संख्या, मानिसको होइन; भारत जानेहरू यसमा छैनन्। " : "Counts labour approvals, not people; work in India is not included. "}
             {byProvinceData
               ? ne
