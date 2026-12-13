@@ -49,6 +49,7 @@ export function Footer() {
           { href: "/analyze", label: ne ? "सम्झौता जाँच्नुहोस्" : "Check a contract" },
           { href: "/verify", label: ne ? "परमिट ठगी जाँच" : "Permit scam check" },
           { href: "/agencies", label: ne ? "एजेन्सी र केन्द्र खोज" : "Agency and centre search" },
+          { href: "/learn", label: ne ? "जानुअघि जान्नुहोस्" : "Know before you go" },
         ])}
         {col(ne ? "जानकारी" : "About", [
           { href: "/rules", label: ne ? "नियम र स्रोत" : "Rules and sources" },

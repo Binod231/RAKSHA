@@ -159,6 +159,10 @@ export default function Home() {
                 <BuildingIcon className="h-4 w-4 text-blue-800" />
                 {ne ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
               </Link>
+              <Link href="/learn" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
+                <FlagIcon className="h-4 w-4 text-blue-800" />
+                {ne ? "जानुअघि जान्नुहोस्" : "Know before you go"}
+              </Link>
             </div>
           </div>
           {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. */}
