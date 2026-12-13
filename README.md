@@ -8,6 +8,23 @@ Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock*
 
 **Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It cannot say a contract or a labour permit is genuine: only the Department of Foreign Employment (DoFE) can confirm that. The demo uses synthetic contracts only, and they name no agency, because a real agency's name is never put in a made-up contract.
 
+## For judges: try it in 60 seconds
+
+No account is needed for steps 1 to 4.
+
+1. **See a bad contract checked:** [raksha.amplify.app/demo/bad](https://raksha.amplify.app/demo/bad). The verdict is "Do not sign": NPR 125,000 asked, at least NPR 115,000 of it not allowed by Nepal's policy, and every red flag shows its legal source. Tap **Listen** to hear the result read aloud (on phones with a Nepali or Hindi voice).
+2. **Explore where workers go:** on the [home page](https://raksha.amplify.app) map, hover over or tap Jhapa (34,362 labour approvals in 2080/81). Flight lines show the real destinations from Koshi Province.
+3. **Before you sign:** tap UAE on the map to see the rules that apply there.
+4. **Spot a fake permit:** [/verify](https://raksha.amplify.app/verify) asks seven questions, each tied to the law or to DoFE's own system.
+5. **Check your own contract:** create a free account at [/analyze](https://raksha.amplify.app/analyze) and upload a contract, or one of the sample PDFs linked on the home page (limit 10 a day).
+
+**How to verify our claims**
+
+- The AI only reads the contract. Fixed rules in code decide every red flag, each with a source: [`lib/rules.ts`](lib/rules.ts).
+- Agency and migration figures come from DoFE and the Ministry of Labour. Every table must add up to its report's own total before it is stored ([`lib/migration-sync.ts`](lib/migration-sync.ts)).
+- 117 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
+- Demo video: [ADD YOUTUBE LINK]
+
 ## The problem
 
 Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a language they cannot read. Amnesty International's 2017 survey found that [almost two-thirds of Nepali workers surveyed in Nepal and Malaysia paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/). Since July 2015 Nepal's free-visa free-ticket policy has required employers in seven countries to pay for the visa and air ticket, and caps the agency service charge at NPR 10,000. Many workers do not know this when an agent asks for NPR 100,000. Fake permits and unlicensed agents add to the risk.
