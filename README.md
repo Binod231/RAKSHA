@@ -8,19 +8,19 @@
 
 ## For judges: try it in 60 seconds
 
-No account is needed for steps 1 to 4.
+No account is needed for any of these steps.
 
 1. **See a bad contract checked:** [raksha.amplify.app/demo/bad](https://raksha.amplify.app/demo/bad). The verdict is "Do not sign": NPR 125,000 asked, at least NPR 115,000 of it not allowed by Nepal's policy, and every red flag shows its legal source. Tap **Listen** to hear the result read aloud (on phones with a Nepali or Hindi voice).
 2. **Explore where workers go:** on the [home page](https://raksha.amplify.app) map, hover over or tap Jhapa (34,362 labour approvals in 2080/81). Flight lines show the real destinations from Koshi Province.
 3. **Before you sign:** tap UAE on the map to see the rules that apply there.
 4. **Spot a fake permit:** [/verify](https://raksha.amplify.app/verify) asks seven questions, each tied to the law or to DoFE's own system.
-5. **Check your own contract:** create a free account at [/analyze](https://raksha.amplify.app/analyze) and upload a contract, or one of the sample PDFs linked on the home page (limit 10 a day).
+5. **Check a real upload:** at [/analyze](https://raksha.amplify.app/analyze), upload a contract or one of the sample PDFs linked on the home page. Without an account you get 2 checks a day and the result is not saved; a free account allows 10 a day, keeps results and adds a share link for family.
 
 **How to verify our claims**
 
 - The AI only reads the contract. Fixed rules in code decide every red flag, each with a source: [`lib/rules.ts`](lib/rules.ts).
 - Agency and migration figures come from DoFE and the Ministry of Labour. Every table must add up to its report's own total before it is stored ([`lib/migration-sync.ts`](lib/migration-sync.ts)).
-- 117 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
+- 122 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
 - Demo video: [ADD YOUTUBE LINK]
 
 ## The problem
@@ -56,7 +56,7 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 7. **"What did the agent tell you?"** (optional). The worker types the promised job, wage, fee, hours and length. Raksha compares them with the contract and shows every mismatch in a table.
 8. The agency named in the contract is checked against **DoFE's public register of 1,782 recruitment agencies**, by licence number first and then by name, with DoFE's own status (Active, Blocked, Suspended, Inactive, renewal expired).
 9. If the photo is a **work permit or visa** instead of a contract, Raksha says so and sends the worker to the permit check: a permit has no terms to analyse, and only DoFE can say whether it is genuine.
-10. Signed-in users keep a history and can create a read-only **share link** for family.
+10. Anyone can check a contract without an account (2 a day per network, 200 a day for all guests together, so the AI cost stays bounded); the result is shown and not saved. The network is read from CloudFront's viewer address, which a client cannot forge, and only a daily one-way hash of it is kept, for two days. Signed-in users get 10 a day, keep a history and can create a read-only **share link** for family.
 11. **Made for people who cannot read well, or cannot see.** See the next section.
 
 **For workers who read slowly, or not at all, and for blind users**
@@ -195,7 +195,7 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 117 unit tests, no AWS credentials needed
+npm test            # 122 unit tests, no AWS credentials needed
 npm run build
 ```
 
