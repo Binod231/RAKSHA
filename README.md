@@ -4,8 +4,6 @@
 
 **Live app: https://raksha.amplify.app** (production) · preview: https://preview-v4l6--raksha.amplify.app
 
-Category: **#social-good** · Built on **AWS Amplify Gen 3** + **Amazon Bedrock** · Hackathon entry
-
 **Decision support, not legal advice.** Raksha reads a contract and points out terms that conflict with Nepal's published rules. It cannot say a contract or a labour permit is genuine: only the Department of Foreign Employment (DoFE) can confirm that. The demo uses synthetic contracts only, and they name no agency, because a real agency's name is never put in a made-up contract.
 
 ## For judges: try it in 60 seconds
