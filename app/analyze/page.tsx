@@ -9,7 +9,7 @@ import { DisplayBar } from "@/components/display";
 import type { AnalysisResult } from "@/lib/types";
 import { ResultView } from "@/components/result-view";
 import { UI, useLang, useT } from "@/components/lang";
-import { ArrowRightIcon, CameraIcon, InfoIcon, LockIcon, ShieldAlertIcon } from "@/components/icons";
+import { CameraIcon, InfoIcon, LockIcon, ShieldAlertIcon } from "@/components/icons";
 
 const MAX = 5 * 1024 * 1024;
 
@@ -29,6 +29,14 @@ async function prepare(file: File): Promise<File> {
 const ERRORS: Record<string, { ne: string; en: string }> = {
   SIGN_IN_REQUIRED: { ne: "कृपया साइन इन गर्नुहोस्।", en: "Please sign in." },
   RATE_LIMIT: { ne: "आजको सीमा (१० वटा) पुग्यो। भोलि फेरि प्रयास गर्नुहोस्।", en: "Daily limit (10) reached. Try again tomorrow." },
+  GUEST_LIMIT: {
+    ne: "खाता बिना दिनमा २ वटा सम्झौता जाँच्न सकिन्छ। थप जाँच्न निःशुल्क खाता खोल्नुहोस्।",
+    en: "Without an account you can check 2 contracts a day. Create a free account to check more.",
+  },
+  GUEST_BUSY: {
+    ne: "आज धेरै मानिसले सम्झौता जाँचिरहेका छन्। जारी राख्न निःशुल्क खाता खोल्नुहोस्।",
+    en: "Many people are checking contracts today. Create a free account to continue.",
+  },
   TOO_LARGE: { ne: "फाइल ५ MB भन्दा ठूलो छ।", en: "The file is larger than 5 MB." },
   BAD_TYPE: { ne: "PDF, PNG, JPEG वा WebP फाइल प्रयोग गर्नुहोस्।", en: "Use a PDF, PNG, JPEG or WebP file." },
   IS_PERMIT: { ne: "यो श्रम स्वीकृति वा भिसा जस्तो देखिन्छ, सम्झौता होइन। रक्षाले परमिट असली हो कि होइन भन्न सक्दैन: त्यो वैदेशिक रोजगार विभागले मात्र पुष्टि गर्न सक्छ। तल 'परमिट ठगी जाँच' प्रयोग गर्नुहोस्।", en: "This looks like a work permit or visa, not a contract. Raksha cannot tell whether a permit is genuine: only DoFE can confirm that. Use the permit check below, and upload the job contract here." },
@@ -120,35 +128,29 @@ export default function Analyze() {
       </div>
     );
   }
-  if (auth === "out") {
+  if (result) {
+    // a guest's result is not saved, so offer an account to keep it and share it with family
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-950">{t(UI.analyze)}</h1>
-        <p className="mt-2 text-slate-600">
-          {t({
-            ne: "आफ्नो सम्झौता जाँच्न साइन इन गर्नुहोस्। साइन इन नगरी नमूना सम्झौता हेर्न सकिन्छ।",
-            en: "Sign in to check your own contract. You can view the sample contracts without signing in.",
-          })}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href="/sign-in?next=/analyze"
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-blue-800"
-          >
-            <span>{t(UI.signIn)}</span>
-            <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/#samples"
-            className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-          >
-            {t(UI.tryDemo)}
-          </Link>
-        </div>
-      </div>
+      <ResultView
+        data={result}
+        actions={
+          auth === "out" ? (
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+              <p className="text-sm text-slate-700">
+                {t({
+                  ne: "यो नतिजा सुरक्षित गरिएको छैन। राख्न र परिवारसँग सेयर गर्न निःशुल्क खाता खोल्नुहोस्।",
+                  en: "This result is not saved. Create a free account to keep it and share it with family.",
+                })}
+              </p>
+              <Link href="/sign-in?next=/analyze" className="btn-primary shrink-0 text-sm">
+                {t({ ne: "निःशुल्क खाता खोल्नुहोस्", en: "Create a free account" })}
+              </Link>
+            </div>
+          ) : undefined
+        }
+      />
     );
   }
-  if (result) return <ResultView data={result} />;
 
   const steps = [
     { ne: "कागज पढ्दै…", en: "Reading the document…" },
@@ -169,6 +171,20 @@ export default function Analyze() {
       </div>
 
       <DisplayBar />
+
+      {auth === "out" && (
+        <div className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 sm:flex-row sm:items-center sm:justify-between" data-testid="guest-note">
+          <span>
+            {t({
+              ne: "खाता बिना दिनमा २ वटा सम्झौता जाँच्न सकिन्छ। नतिजा सुरक्षित गरिँदैन।",
+              en: "No account needed: you can check 2 contracts a day. The result is not saved.",
+            })}
+          </span>
+          <Link href="/sign-in?next=/analyze" className="shrink-0 font-bold text-blue-900 underline underline-offset-2">
+            {t({ ne: "साइन इन गरेर १० वटासम्म", en: "Sign in for up to 10" })}
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-sm text-emerald-950">
@@ -279,6 +295,11 @@ export default function Analyze() {
           <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
           <div>
             <span>{error}</span>{" "}
+            {(errorCode === "GUEST_LIMIT" || errorCode === "GUEST_BUSY" || errorCode === "SIGN_IN_REQUIRED") && (
+              <Link href="/sign-in?next=/analyze" className="font-bold underline">
+                {t({ ne: "निःशुल्क खाता खोल्नुहोस्", en: "Create a free account" })}
+              </Link>
+            )}{" "}
             {(errorCode === "NOT_A_CONTRACT" || errorCode === "IS_PERMIT") && (
               <Link href="/verify" className="font-bold underline">
                 {t({ ne: "परमिट ठगी जाँच", en: "Is my permit a scam?" })}

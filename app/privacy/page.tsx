@@ -49,6 +49,10 @@ const SECTIONS: { title: { ne: string; en: string }; items: Item[] }[] = [
         ne: "सामान्य साइट लगमा (गोप्य रूपमा नमुना लिइएको) आईपी ठेगाना, पृष्ठको नाम र स्थिति कोड हुन्छ। त्यसमा फाइल वा सम्झौताको पाठ हुँदैन।",
         en: "Standard site logs (sampled) hold an IP address, the page path and a status code. They do not contain files or contract text.",
       },
+      {
+        ne: "खाता बिना जाँच गर्दा नतिजा सुरक्षित गरिँदैन। दैनिक सीमा गन्न तपाईंको नेटवर्क ठेगाना र मितिको एकतर्फी कोड (ह्यास) मात्र राखिन्छ, जसबाट ठेगाना पत्ता लाग्दैन। यो दुई दिनमा मेटिन्छ।",
+        en: "A check without an account is not saved. To count the daily limit, only a one-way code (a hash) of your network address and the date is kept; the address cannot be recovered from it. It is deleted after two days.",
+      },
     ],
   },
   {

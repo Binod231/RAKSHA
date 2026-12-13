@@ -4,6 +4,7 @@ import { buildResult } from "@/lib/pipeline";
 import { agencyCandidates } from "@/lib/agencylookup";
 import { adminClient, currentUser } from "@/lib/server";
 import { parsePromise } from "@/lib/promise";
+import { guestDecision, guestKey, networkOf, utcDay } from "@/lib/guest";
 
 const MAX_BYTES = 5 * 1024 * 1024; // Amplify request bodies are capped at 6 MB
 const MAX_PAGES = 4;
@@ -16,17 +17,34 @@ const fail = (code: string, message: string, status: number) =>
 
 export async function POST(req: Request) {
   const user = await currentUser();
-  if (!user) return fail("SIGN_IN_REQUIRED", "Please sign in to analyse a contract.", 401);
-
   const admin = adminClient();
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count } = await admin
-    .from("analyses")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", user.id)
-    .gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT) {
-    return fail("RATE_LIMIT", `Daily limit of ${DAILY_LIMIT} analyses reached. Try again tomorrow.`, 429);
+  // Signed in: up to DAILY_LIMIT a day, results saved. Guest: a small daily limit per network (lib/guest.ts), not saved.
+  let guest: string | null = null;
+  if (user) {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin
+      .from("analyses")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .gte("created_at", since);
+    if ((count ?? 0) >= DAILY_LIMIT) {
+      return fail("RATE_LIMIT", `Daily limit of ${DAILY_LIMIT} analyses reached. Try again tomorrow.`, 429);
+    }
+  } else {
+    const secret = process.env.SYNC_SECRET;
+    if (!secret || secret.length < 24) return fail("SIGN_IN_REQUIRED", "Please sign in to analyse a contract.", 401);
+    guest = guestKey(networkOf(req.headers.get("cloudfront-viewer-address")), secret);
+    const dayStart = `${utcDay()}T00:00:00Z`;
+    const [{ count: mine }, { count: everyone }] = await Promise.all([
+      admin.from("guest_checks").select("id", { count: "exact", head: true }).eq("key_hash", guest).gte("created_at", dayStart),
+      admin.from("guest_checks").select("id", { count: "exact", head: true }).gte("created_at", dayStart),
+    ]);
+    const d = guestDecision(mine ?? 0, everyone ?? 0);
+    if (!d.ok) {
+      return d.code === "GUEST_LIMIT"
+        ? fail("GUEST_LIMIT", "Without an account you can check 2 contracts a day. Create a free account for more.", 429)
+        : fail("GUEST_BUSY", "Many people are checking contracts today. Create a free account to continue.", 429);
+    }
   }
 
   let files: File[] = [];
@@ -51,6 +69,11 @@ export async function POST(req: Request) {
     uploads.push({ bytes, type });
   }
   if (uploads.length > 1 && uploads.some((u) => u.type.kind === "pdf")) return fail("BAD_TYPE", "Send one PDF, or up to 4 page images.", 415);
+  if (guest) {
+    // counted once the upload is valid, before the AI is called; rows older than two days are removed
+    await admin.from("guest_checks").insert({ key_hash: guest });
+    await admin.from("guest_checks").delete().lt("created_at", new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString());
+  }
 
   // The reading can take 20 to 40 seconds, but the CDN in front of the app gives up if no byte arrives within about
   // 25 seconds (a 504). So answer at once with a first byte (a space is valid leading JSON whitespace), keep the
@@ -78,6 +101,7 @@ export async function POST(req: Request) {
     const snapshot = agencies[0]?.snapshot_date ?? new Date().toISOString().slice(0, 10);
     const seconds = Math.round((Date.now() - started) / 100) / 10;
     const result = buildResult(terms, agencies, seconds, { snapshot, live: found.live, promise });
+    if (!user) return { id: null, guest: true, result }; // a guest's result is shown, never stored
   
     const { data: saved, error } = await admin
       .from("analyses")
