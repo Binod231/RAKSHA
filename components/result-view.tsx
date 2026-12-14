@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AnalysisResult, Flag, Verdict } from "@/lib/types";
 import { UI, useLang, useT } from "./lang";
 import { AgencyLookup } from "./agency-lookup";
+import { EmbassyHelp } from "./embassy-help";
+import { destinationOf } from "@/lib/destinations";
 import { moneyView } from "@/lib/calc";
 import { digits, fmt } from "@/lib/format";
 import { SERVICE_CHARGE_CAP_NPR } from "@/lib/sources";
@@ -367,6 +369,12 @@ export function ResultView({
         </div>
 
         <h3 className="pt-2 text-lg font-bold text-slate-950">{t(UI.offices)}</h3>
+        {data.terms.destination_country !== "Other" && data.terms.destination_country !== "Unknown" && (
+          <EmbassyHelp
+            country={data.terms.destination_country}
+            countryName={lang === "ne" ? destinationOf(data.terms.destination_country).ne : data.terms.destination_country}
+          />
+        )}
         <ul className="grid gap-3 sm:grid-cols-2">
           {data.complaint.offices.map((o, i) => (
             <li key={i} className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">

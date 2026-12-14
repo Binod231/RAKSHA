@@ -8,6 +8,7 @@ import { byProvince, ranks, type DistrictCount, type Metric, type Period } from 
 import { DISTRICT_PATHS, MAP_SIZE, PROVINCE_PATHS, type Box } from "@/lib/nepal-map";
 import { digits, fmt } from "@/lib/format";
 import Link from "next/link";
+import { EmbassyHelp } from "./embassy-help";
 import { useLang } from "./lang";
 
 /**
@@ -814,6 +815,9 @@ export function MigrationMap() {
               </li>
             ))}
           </ul>
+          <div className="mt-4">
+            <EmbassyHelp country={openDest.country} countryName={destinationName(openDest, ne)} />
+          </div>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Link href="/analyze" className="btn-primary text-sm">
               {ne ? "आफ्नो सम्झौता जाँच्नुहोस्" : "Check your contract"}
