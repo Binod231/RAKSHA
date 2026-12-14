@@ -12,15 +12,16 @@ No account is needed for any of these steps.
 
 1. **See a bad contract checked:** [raksha.amplify.app/demo/bad](https://raksha.amplify.app/demo/bad). The verdict is "Do not sign": NPR 125,000 asked, at least NPR 115,000 of it not allowed by Nepal's policy, and every red flag shows its legal source. Tap **Listen** to hear the result read aloud (on phones with a Nepali or Hindi voice).
 2. **Explore where workers go:** on the [home page](https://raksha.amplify.app) map, hover over or tap Jhapa (34,362 labour approvals in 2080/81). Flight lines show the real destinations from Koshi Province.
-3. **Before you sign:** tap UAE on the map to see the rules that apply there.
-4. **Spot a fake permit:** [/verify](https://raksha.amplify.app/verify) asks seven questions, each tied to the law or to DoFE's own system.
-5. **Check a real upload:** at [/analyze](https://raksha.amplify.app/analyze), upload a contract or one of the sample PDFs linked on the home page. Without an account you get 2 checks a day and the result is not saved; a free account allows 10 a day, keeps results and adds a share link for family.
+3. **Before you sign:** tap UAE on the map to see the rules that apply there, and the Nepal embassy's contacts in that country.
+4. **Learn before you go:** [/learn](https://raksha.amplify.app/learn) has six one-minute lessons, read aloud, and a short quiz.
+5. **Spot a fake permit:** [/verify](https://raksha.amplify.app/verify) asks seven questions, each tied to the law or to DoFE's own system.
+6. **Check a real upload:** at [/analyze](https://raksha.amplify.app/analyze), upload a contract or one of the sample PDFs linked on the home page. Without an account you get 2 checks a day and the result is not saved; a free account allows 10 a day, keeps results and adds a share link for family.
 
 **How to verify our claims**
 
 - The AI only reads the contract. Fixed rules in code decide every red flag, each with a source: [`lib/rules.ts`](lib/rules.ts).
 - Agency and migration figures come from DoFE and the Ministry of Labour. Every table must add up to its report's own total before it is stored ([`lib/migration-sync.ts`](lib/migration-sync.ts)).
-- 122 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
+- 130 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
 - Demo video: [ADD YOUTUBE LINK]
 
 ## The problem
@@ -72,11 +73,14 @@ Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a langua
 
 Not done: live camera guidance, audio sharing (it would need a paid server-side voice), and other Nepali languages. Voice quality depends on the phone; we tested the buttons with a simulated speech engine and have not yet heard them on real phones or with a real screen reader.
 
+**Help abroad.** For nine destinations (the seven free-visa countries, Japan and South Korea), the map's "Before you sign" panel and the result page show Nepal's embassy contacts there, copied exactly from each embassy's own contact page and linked to it (`lib/embassies.ts`). For other countries the app links to the Ministry of Foreign Affairs' list of missions instead of guessing.
+
 **Other pages**
 
 | Page | What it does |
 |---|---|
 | `/verify` | "Is my permit a scam?": seven questions (Yes, No or Not sure, each readable aloud) find warning signs of fake permits and job scams, each tied to the Foreign Employment Act or to DoFE's FEIMS system. It never says a permit is genuine. It explains how to confirm with DoFE: phone lines, your own FEIMS login, the agency search, the complaint portal. We found no public DoFE tool that checks a permit by its number, and say so. |
+| `/learn` | "Know before you go": six one-minute lessons in Nepali and English (fee limit, receipts, the contract, the passport, the agency licence, where to complain), each read aloud and sourced, then a six-question quiz. Pre-departure education that fits on a phone. |
 | `/agencies` | Search DoFE's recruitment agencies (1,782), approved medical centres (223), orientation training centres (140) and insurers (20), plus the feed of recent status changes. |
 | `/demo/bad`, `/demo/risky`, `/demo/good` | Three synthetic contracts, no sign-in needed. The agency section is a live search of the real register. |
 | `/impact` | Aggregate counts only: contracts checked, red flags found, most common flags. No files, names or contract text. |
@@ -195,7 +199,7 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 122 unit tests, no AWS credentials needed
+npm test            # 130 unit tests, no AWS credentials needed
 npm run build
 ```
 
