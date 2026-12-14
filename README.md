@@ -264,6 +264,3 @@ District and province boundaries: [openknowledgenp/localboundaries](https://gith
 
 [MIT](LICENSE). The DoFE register data is public information copied from the Department of Foreign Employment's own site, and the sample contracts are invented.
 
-## Team
-
-Three developers from Nepal.
