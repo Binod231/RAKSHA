@@ -106,7 +106,7 @@ Browser (Next.js 16, React 19, Tailwind 4)
   │  history, share token, delete (RLS-protected)  ──► Amplify Gen 3 Data API (managed Postgres)
   ├─ POST /api/analyze (file in memory only)
   │     │ createServerAuth: is the user signed in?  ──► Amplify Auth session cookie
-  │     │ rate limit: 10 analyses / user / day      ──► `analyses` table
+  │     │ rate limit: 10 / user / day, or 2 / guest  ──► `analyses`, `guest_checks` (hashed)
   │     │ Bedrock Converse (document / image input) ──► Amplify Bedrock integration (pinned model)
   │     │ agency status, live from DoFE             ──► foreignjob.dofe.gov.np, falls back to `agencies`
   │     │ rules engine + complaint                  ──► deterministic TypeScript, cited sources
@@ -119,9 +119,9 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Amplify Gen 3 feature | Use in Raksha |
 |---|---|
 | Hosting for Next.js (SSR + route handlers) | Whole app, `aws amplifygen3 deploy` |
-| Managed Postgres + migrations | Six migrations in `migrations/`: `analyses`, `agencies`, the DoFE register, `promise`, DoFE providers, change tracking |
+| Managed Postgres + migrations | Ten migrations in `migrations/`: `analyses`, `agencies`, the DoFE register, `promise`, DoFE providers, change tracking, migration statistics (districts, countries, province destinations), and `guest_checks` |
 | Row level security | Owners read and delete only their rows; browsers cannot insert into `analyses` and may update only `share_token`; the DoFE reference tables are public read-only; only the server writes them |
-| Auth (email + password) | Sign-in required to analyse (protects Bedrock spend) and to save history |
+| Auth (email + password) | Optional: guests get 2 checks a day that are not saved; signed-in users get 10 a day, saved history and share links |
 | Bedrock integrations | Four `integration connect bedrock` integrations, each pinned to one model (Nova Pro, Nova Lite, and the three readers), with prefixes so their variables do not clash; the server role can call only those models |
 | Secrets | `SYNC_SECRET` set with `aws amplifygen3 var set --secret`; never in code |
 | Access and firewall logs | `logs-config edit`: access 20%, firewall 100%, to CloudWatch, both environments |
@@ -219,7 +219,7 @@ Scripts:
 
 ## Cost
 
-Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case Bedrock spend to about $0.10 per user per day. A contract in another language costs more (three readers plus three extractions): estimate a few cents. Amplify Gen 3 hosting and backend run on the free Basic plan. Cost Explorer for 3 Dec 2026 showed all Bedrock usage that day, about $0.55 across roughly a hundred test analyses, fully offset by credits; that included only Nova models, so check the reader models' line before relying on credits for them.
+Nova Pro on Bedrock in us-east-1 costs [$0.80 per million input tokens and $3.20 per million output tokens](https://aws.amazon.com/nova/pricing/). Estimate, not yet measured from billing: a one-page contract is roughly 4,000 input tokens and 1,500 to 2,000 output tokens, so about **$0.01 per analysis**. Each analysis takes 11 to 16 seconds. The cap of 10 analyses per user per day limits worst-case Bedrock spend to about $0.10 per user per day; guests are capped at 2 a day per network and 200 a day in total, about $2 a day at most. A contract in another language costs more (three readers plus three extractions): estimate a few cents. Amplify Gen 3 hosting and backend run on the free Basic plan. Cost Explorer for 3 Dec 2026 showed all Bedrock usage that day, about $0.55 across roughly a hundred test analyses, fully offset by credits; that included only Nova models, so check the reader models' line before relying on credits for them.
 
 ## Evaluation
 
@@ -254,7 +254,7 @@ Translated contracts take 17 to 35 seconds. This is a small test set built by us
 
 ## Privacy
 
-See [/privacy](https://raksha.amplify.app/privacy) in the app. In short: the uploaded file is held in memory for one request and never stored; only the result is saved, and the owner can delete it (and its share link) from the result page. Bedrock does not share prompts or outputs with model providers or use them for training, [according to AWS](https://repost.aws/knowledge-center/amazon-bedrock-model-data-use).
+See [/privacy](https://raksha.amplify.app/privacy) in the app. In short: the uploaded file is held in memory for one request and never stored; for a signed-in user only the result is saved, and the owner can delete it (and its share link) from the result page. A check without an account is not saved at all; only a daily one-way hash of the network address is kept for two days, to count the limit. Bedrock does not share prompts or outputs with model providers or use them for training, [according to AWS](https://repost.aws/knowledge-center/amazon-bedrock-model-data-use).
 
 ## Map data credits
 
