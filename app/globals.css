@@ -366,3 +366,37 @@ a {
     opacity: 0.5;
   }
 }
+
+/* Loading: the plane flies along the dotted route, and across the top of the screen during a page change. */
+@keyframes plane-fly {
+  0% { transform: translate(-10%, 48px) rotate(-8deg); }
+  50% { transform: translate(120%, 0) rotate(0deg); }
+  100% { transform: translate(260%, 24px) rotate(8deg); }
+}
+@keyframes plane-bob {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -4px; }
+}
+@keyframes cloud-drift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-24px); }
+}
+@keyframes route-bar {
+  0% { width: 4%; margin-left: 0; }
+  60% { width: 55%; margin-left: 20%; }
+  100% { width: 8%; margin-left: 100%; }
+}
+@keyframes route-plane {
+  0% { left: -8%; }
+  100% { left: 104%; }
+}
+.plane-fly { animation: plane-fly 2.4s ease-in-out infinite, plane-bob 0.9s ease-in-out infinite; }
+.cloud { opacity: 0.8; animation: cloud-drift 3s ease-in-out infinite alternate; }
+.cloud-2 { animation-duration: 4s; }
+.route-bar { animation: route-bar 1.4s ease-in-out infinite; }
+.route-plane { animation: route-plane 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .plane-fly { animation: none; transform: translate(120%, 0); }
+  .cloud, .route-bar, .route-plane { animation: none; }
+  .route-plane { left: 50%; }
+}

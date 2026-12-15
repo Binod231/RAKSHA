@@ -1,3 +1,4 @@
+import { RouteProgress } from "@/components/route-progress";
 import { DisplayProvider } from "@/components/display";
 import { PageSheet } from "@/components/page-sheet";
 import type { Metadata, Viewport } from "next";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to content
           </a>
+          <RouteProgress />
           <Header />
           <main id="content" className="mx-auto w-full max-w-5xl flex-1 px-3 pt-6 sm:px-4 sm:pt-8">
             <PageSheet>{children}</PageSheet>
