@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "./plane-loader";
 import { useState, type FormEvent } from "react";
 import { digits } from "@/lib/format";
 import { useLang } from "./lang";
@@ -60,6 +61,7 @@ export function AgencyLookup() {
           {busy ? "…" : en ? "Check" : "जाँच्नुहोस्"}
         </button>
       </form>
+      {busy && <PlaneLoader compact label={en ? "Searching…" : "खोज्दैछ…"} />}
       {rows && rows.length === 0 && (
         <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
           {en

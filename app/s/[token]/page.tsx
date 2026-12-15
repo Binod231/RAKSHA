@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "@/components/plane-loader";
 import { use, useEffect, useState } from "react";
 import { rowToResult, type AnalysisRow } from "@/lib/rows";
 import { ResultView } from "@/components/result-view";
@@ -19,9 +20,7 @@ export default function Shared({ params }: PageProps<"/s/[token]">) {
 
   if (row === undefined) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        {t({ ne: "लोड हुँदैछ...", en: "Loading..." })}
-      </div>
+      <PlaneLoader />
     );
   }
   if (row === null) {

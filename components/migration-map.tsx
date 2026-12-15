@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "@/components/plane-loader";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { DISTRICTS, PROVINCES, type ProvinceId } from "@/lib/districts";
 import { destinationName, destinationOf, type CountryCount, type ProvinceCountry } from "@/lib/destinations";
@@ -588,7 +589,7 @@ export function MigrationMap({ bare = false }: { bare?: boolean }) {
         onFocus={used}
       >
         {!data ? (
-          <div className="aspect-[640/330] w-full animate-pulse bg-slate-100" aria-hidden="true" />
+          <PlaneLoader compact />
         ) : (
           <svg
             viewBox={`0 0 ${MAP_SIZE.width} ${MAP_SIZE.height}`}

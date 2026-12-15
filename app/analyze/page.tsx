@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "@/components/plane-loader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -123,9 +124,7 @@ export default function Analyze() {
 
   if (auth === "checking") {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        {lang === "ne" ? "लोड हुँदैछ..." : "Loading..."}
-      </div>
+      <PlaneLoader />
     );
   }
   if (result) {
@@ -325,11 +324,7 @@ export default function Analyze() {
         <p role="status" aria-live="polite" className="sr-only">
           {busy ? `${steps[step][lang]} ${lang === "ne" ? "यसले करिब ३० सेकेन्ड लाग्न सक्छ।" : "This can take about 30 seconds."}` : ""}
         </p>
-        {busy && (
-          <p className="text-center text-sm text-slate-500">
-            {t({ ne: "यसले करिब ३० सेकेन्ड लाग्न सक्छ।", en: "This can take about 30 seconds." })}
-          </p>
-        )}
+        {busy && <PlaneLoader compact label={`${steps[step][lang]} ${t({ ne: "यसले करिब ३० सेकेन्ड लाग्न सक्छ।", en: "This can take about 30 seconds." })}`} />}
       </div>
     </div>
   );

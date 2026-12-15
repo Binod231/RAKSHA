@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "@/components/plane-loader";
 import { useEffect, useState } from "react";
 import { digits } from "@/lib/format";
 import { useLang } from "@/components/lang";
@@ -42,9 +43,7 @@ export default function Impact() {
   const en = lang === "en";
   if (s === undefined) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        {en ? "Loading..." : "लोड हुँदैछ..."}
-      </div>
+      <PlaneLoader />
     );
   }
   if (!s) {

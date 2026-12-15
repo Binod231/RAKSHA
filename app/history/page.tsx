@@ -1,4 +1,5 @@
 "use client";
+import { PlaneLoader } from "@/components/plane-loader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { backend } from "@/lib/backend";
@@ -51,9 +52,7 @@ export default function History() {
   }
   if (!items) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-        {lang === "ne" ? "लोड हुँदैछ..." : "Loading..."}
-      </div>
+      <PlaneLoader />
     );
   }
 

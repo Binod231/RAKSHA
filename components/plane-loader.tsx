@@ -15,11 +15,11 @@ export function PlaneIcon({ className = "h-8 w-8" }: { className?: string }) {
 }
 
 /** Page-sized loading visual: the plane flies along a dotted route between two clouds. */
-export function PlaneLoader({ label }: { label?: string }) {
+export function PlaneLoader({ label, compact = false }: { label?: string; compact?: boolean }) {
   const { lang } = useLang();
   const text = label ?? (lang === "ne" ? "लोड हुँदैछ…" : "Loading…");
   return (
-    <div role="status" aria-live="polite" className="flex min-h-[55vh] flex-col items-center justify-center gap-5 px-4 py-16">
+    <div role="status" aria-live="polite" className={`flex flex-col items-center justify-center gap-4 px-4 ${compact ? "py-6" : "min-h-[55vh] gap-5 py-16"}`}>
       <div className="relative h-20 w-full max-w-sm overflow-hidden" aria-hidden="true">
         <svg viewBox="0 0 320 80" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
           <path d="M4 62 C80 62 110 18 160 18 S250 58 316 30" fill="none" stroke="#a99b84" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" />
@@ -32,7 +32,7 @@ export function PlaneLoader({ label }: { label?: string }) {
         <span className="cloud absolute left-[8%] top-2 h-3 w-12 rounded-full bg-slate-200" />
         <span className="cloud cloud-2 absolute right-[6%] top-12 h-3 w-16 rounded-full bg-slate-200" />
       </div>
-      <p className="text-base font-bold text-blue-950">{text}</p>
+      <p className="text-center text-base font-bold text-blue-950">{text}</p>
     </div>
   );
 }

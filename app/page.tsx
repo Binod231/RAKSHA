@@ -1,11 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
+import { PlaneLoader } from "@/components/plane-loader";
 import { HoloResultCard } from "@/components/holo-result-card";
 
 // The map's outlines are about 45 KB, so they load after the headline and buttons are on screen.
 const MigrationMap = dynamic(() => import("@/components/migration-map").then((m) => m.MigrationMap), {
   ssr: false,
-  loading: () => <div className="aspect-[640/330] w-full animate-pulse rounded-[28px] border border-slate-200 bg-white" aria-hidden="true" />,
+  loading: () => <PlaneLoader compact />,
 });
 import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import Link from "next/link";
