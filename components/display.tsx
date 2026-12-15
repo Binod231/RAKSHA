@@ -6,7 +6,7 @@ export const TEXT_SIZES = [100, 118, 136] as const;
 type Ctx = { size: 0 | 1 | 2; setSize: (s: 0 | 1 | 2) => void; simple: boolean; setSimple: (v: boolean) => void };
 const Display = createContext<Ctx>({ size: 0, setSize: () => {}, simple: false, setSimple: () => {} });
 
-/** Text size and "simple view", remembered on this device. Text size scales every rem-based size on the site. */
+/** Text size and "simple view", remembered on this device. Text size scales every rem-based size on the site, on top of the smaller base used on phones (see `--device-scale` in globals.css). */
 export function DisplayProvider({ children }: { children: ReactNode }) {
   const [size, setSizeState] = useState<0 | 1 | 2>(0);
   const [simple, setSimpleState] = useState(false);
@@ -19,7 +19,7 @@ export function DisplayProvider({ children }: { children: ReactNode }) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
   useEffect(() => {
-    document.documentElement.style.fontSize = `${TEXT_SIZES[size]}%`;
+    document.documentElement.style.setProperty("--text-scale", String(TEXT_SIZES[size] / 100));
   }, [size]);
   const setSize = useCallback((s: 0 | 1 | 2) => {
     setSizeState(s);
