@@ -140,21 +140,23 @@ function Segmented<T extends string>({
   options,
   onChange,
   label,
+  compact = false,
 }: {
+  compact?: boolean;
   value: T;
   options: { id: T; text: string }[];
   onChange: (v: T) => void;
   label: string;
 }) {
   return (
-    <div className="flex rounded-full border border-slate-200 bg-slate-50 p-1" role="group" aria-label={label}>
+    <div className={`flex rounded-full border border-slate-300/70 bg-white/80 ${compact ? "p-0.5" : "p-1"}`} role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`min-h-8 rounded-full px-3.5 text-xs font-bold transition-colors duration-200 ${
+          className={`rounded-full font-bold transition-colors duration-200 ${compact ? "min-h-6 px-2.5 text-[11px]" : "min-h-8 px-3.5 text-xs"} ${
             value === o.id ? "bg-blue-900 text-white shadow-sm" : "text-slate-600 hover:text-blue-900"
           }`}
         >
@@ -165,7 +167,11 @@ function Segmented<T extends string>({
   );
 }
 
-export function MigrationMap() {
+/** `bare`: no card, for placing the map straight on the hero illustration, with small filters along the top. */
+export function MigrationMap({ bare = false }: { bare?: boolean }) {
+  const selectCls = bare
+    ? "min-h-7 rounded-full border border-slate-300/70 bg-white/80 px-2.5 text-[11px] font-bold text-blue-900"
+    : "min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900";
   const { lang } = useLang();
   const ne = lang === "ne";
   const reduce = useReducedMotion();
@@ -435,7 +441,7 @@ export function MigrationMap() {
     <section
       ref={box}
       aria-labelledby="map-title"
-      className="relative min-w-0 max-w-full rounded-[28px] border border-slate-200 bg-white p-4 text-slate-900 shadow-lift sm:p-6"
+      className={`relative min-w-0 max-w-full text-slate-900 ${bare ? "" : "rounded-[28px] border border-slate-200 bg-white p-4 shadow-lift sm:p-6"}`}
       data-testid="migration-map"
       onPointerEnter={() => {
         pointerIn.current = true;
@@ -449,7 +455,7 @@ export function MigrationMap() {
       }}
     >
       {/* header: the question on the left (it may wrap), the total pinned to the right; stacked on phones */}
-      <div className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div className={bare ? "sr-only" : "grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"}>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a6d3b]">
             {ne ? "वैदेशिक रोजगार · श्रम स्वीकृति" : "Foreign employment · labour approvals"}
@@ -470,8 +476,9 @@ export function MigrationMap() {
       </div>
 
       {/* one row of controls */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center ${bare ? "gap-1.5" : "mt-4 gap-2"}`}>
         <Segmented
+          compact={bare}
           label={ne ? "नक्सा" : "Map view"}
           value={provinceView ? "province" : "district"}
           onChange={(v) => {
@@ -486,6 +493,7 @@ export function MigrationMap() {
           ]}
         />
         <Segmented
+          compact={bare}
           label={ne ? "गणना" : "Count"}
           value={metric}
           onChange={(m) => {
@@ -497,6 +505,7 @@ export function MigrationMap() {
             { id: "new", text: ne ? "पहिलो पटक" : "First time" },
           ]}
         />
+        <div className={bare ? "ml-auto flex flex-wrap items-center justify-end gap-1.5" : "contents"}>
         {data && data.periods.length > 1 && (
           <select
             aria-label={ne ? "अवधि" : "Period"}
@@ -505,7 +514,7 @@ export function MigrationMap() {
               used();
               setPeriodKey(e.target.value);
             }}
-            className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900"
+            className={selectCls}
           >
             {data.periods.map((p) => (
               <option key={p.key} value={p.key}>
@@ -528,7 +537,7 @@ export function MigrationMap() {
                 }
                 setPicked(id);
               }}
-              className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900"
+              className={selectCls}
             >
               <option value="">
                 {ne ? "जिल्ला खोज्नुहोस्…" : "Find a district…"}
@@ -549,16 +558,24 @@ export function MigrationMap() {
           <button
             type="button"
             onClick={reset}
-            className="min-h-10 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-blue-900 transition-colors hover:bg-slate-100"
+            className={`${selectCls} transition-colors hover:bg-white`}
           >
             {ne ? "← सम्पूर्ण नेपाल" : "← All of Nepal"}
           </button>
         )}
+        </div>
       </div>
+      {bare && (
+        <p className="mt-1.5 text-[11px] text-slate-600">
+          <span className="text-sm font-extrabold tabular-nums text-blue-900">{fmt(shownTotal, lang)}</span>{" "}
+          {metric === "new" ? (ne ? "पहिलो पटकको स्वीकृति" : "first-time approvals") : ne ? "जम्मा स्वीकृति" : "total approvals"}
+          {period ? ` · ${ne ? period.label_ne : period.label_en}` : ""}
+        </p>
+      )}
 
       {/* the map */}
       <div
-        className="relative mt-4 overflow-hidden rounded-2xl bg-[#fbf6ec] outline-none ring-1 ring-slate-200 focus-visible:ring-2 focus-visible:ring-blue-700"
+        className={`relative outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${bare ? "mt-1 rounded-2xl" : "mt-4 overflow-hidden rounded-2xl bg-[#fbf6ec] ring-1 ring-slate-200"}`}
         tabIndex={0}
         role="group"
         aria-roledescription={ne ? "नक्सा" : "map"}
@@ -833,7 +850,22 @@ export function MigrationMap() {
         {announce}
       </p>
 
-      {data && (
+      {data && bare && (
+        <div className="mt-1 flex items-center justify-between gap-3 text-[10px] text-slate-600">
+          <span className="flex items-center gap-1.5" aria-hidden="true">
+            {ne ? "कम" : "Fewer"}
+            <span className="h-1 w-20 rounded-full bg-[linear-gradient(90deg,rgb(236_225_204),rgb(58_100_160),rgb(181_35_47))]" />
+            {ne ? "धेरै" : "More"}
+          </span>
+          {period && (
+            <a href={period.source_url} target="_blank" rel="noreferrer" className="font-semibold text-blue-900 underline underline-offset-2">
+              {period.kind === "month" ? (ne ? "स्रोत: वैदेशिक रोजगार विभाग" : "Source: DoFE") : ne ? "स्रोत: श्रम मन्त्रालय" : "Source: Ministry of Labour"}
+            </a>
+          )}
+        </div>
+      )}
+
+      {data && !bare && (
         <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-3 text-[11px] text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <span className="flex items-center gap-2" aria-hidden="true">
             {ne ? "कम" : "Fewer"}
@@ -864,7 +896,7 @@ export function MigrationMap() {
       )}
 
       {data && (
-        <details className="mt-3 text-xs">
+        <details className={bare ? "sr-only" : "mt-3 text-xs"}>
           <summary className="cursor-pointer font-semibold text-blue-900 hover:text-blue-950">
             {ne ? "सबै ७७ जिल्ला र गन्तव्य देशको तालिका" : "Table of all 77 districts and destination countries"}
           </summary>

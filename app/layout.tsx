@@ -1,5 +1,4 @@
 import { DisplayProvider } from "@/components/display";
-import { NepalSky } from "@/components/nepal-scene";
 import { PageSheet } from "@/components/page-sheet";
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Sans_Devanagari } from "next/font/google";
@@ -39,7 +38,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ne" translate="no" suppressHydrationWarning className={`${geist.variable} ${devanagari.variable} h-full antialiased`}>
       <body className="relative isolate flex min-h-full flex-col overflow-x-clip text-slate-900">
-        <NepalSky />
         <LangProvider>
           <DisplayProvider>
           <a

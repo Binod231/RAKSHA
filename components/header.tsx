@@ -47,8 +47,15 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-paper/95 backdrop-blur-sm print:hidden">
-      <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <header className="sticky top-0 z-30 overflow-hidden border-b border-slate-300 bg-paper/95 shadow-card backdrop-blur-sm print:hidden">
+      {/* Thin navy and crimson rule, from the logo's colours. */}
+      <div aria-hidden className="relative h-[3px] bg-gradient-to-r from-blue-900 via-accent to-blue-900" />
+      {/* Faint Himal line behind the bar, drawn in the paper's sand tone so it never competes with the links. */}
+      <svg aria-hidden viewBox="0 0 1200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full text-slate-300/70">
+        <path d="M0 52 L90 40 L140 46 L230 24 L290 42 L340 34 L420 50 L520 44 L600 52 L700 46 L790 30 L860 18 L930 36 L990 28 L1070 44 L1140 36 L1200 46 V60 H0Z" fill="currentColor" opacity="0.35" />
+        <path d="M0 52 L90 40 L140 46 L230 24 L290 42 L340 34 L420 50 L520 44 L600 52 L700 46 L790 30 L860 18 L930 36 L990 28 L1070 44 L1140 36 L1200 46" fill="none" stroke="currentColor" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="relative mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Link href="/" className="rounded-lg">
           <Logo sub={lang === "ne" ? "वैदेशिक रोजगार सम्झौता रक्षक" : "Contract Guardian"} />
         </Link>
@@ -86,7 +93,7 @@ export function Header() {
       </div>
 
       {/* Phones: the main links as a scrollable row, so nothing is hidden. */}
-      <nav aria-label="Main" className="border-t border-slate-200 lg:hidden">
+      <nav aria-label="Main" className="relative border-t border-slate-200 lg:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
           <LiquidGlassTabBar items={items} pathname={pathname} className="min-w-0 flex-1" />
           {state === "in" && (

@@ -61,14 +61,13 @@ export default function SignIn() {
   }
 
   return (
-    <section className="rise mx-auto mt-6 w-full max-w-sm rounded-xl border border-slate-100 bg-white text-slate-700 shadow-md">
-      <header className="relative mx-4 -mt-6 mb-4 grid h-28 place-items-center overflow-hidden rounded-xl bg-gradient-to-tr from-blue-900 to-blue-700 text-white shadow-lg shadow-blue-900/30">
-        <div className="flex flex-col items-center gap-1">
-          <LogoMark className="h-8 w-8 drop-shadow-sm" />
-          <h1 className="text-3xl font-semibold leading-snug tracking-normal text-white">
-            {mode === "in" ? t(UI.signIn) : t(UI.signUp)}
-          </h1>
-        </div>
+    <section className="rise card mx-auto mt-6 w-full max-w-sm overflow-hidden text-slate-700">
+      <div aria-hidden className="h-1 bg-gradient-to-r from-blue-900 via-accent to-blue-900" />
+      <header className="flex items-center gap-3 px-6 pb-2 pt-6">
+        <LogoMark className="h-11 w-11 drop-shadow-sm" />
+        <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-blue-950">
+          {mode === "in" ? t(UI.signIn) : t(UI.signUp)}
+        </h1>
       </header>
       <p className="px-6 text-sm text-slate-600">
         {t({
@@ -77,7 +76,7 @@ export default function SignIn() {
         })}
       </p>
       {!backendReady && (
-        <p role="status" className="mx-6 mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-950">
+        <p role="status" className="mx-6 mt-4 rounded-lg border border-slate-300 border-l-4 border-l-blue-900 bg-white px-3.5 py-2.5 text-sm text-slate-900">
           {t({
             ne: "स्थानीय पूर्वावलोकन: खाता प्रयोग गर्न Amplify backend कन्फिगर गर्नुहोस्।",
             en: "Local preview: configure an Amplify backend to use accounts.",
@@ -108,13 +107,13 @@ export default function SignIn() {
           <label htmlFor="password">{t(UI.password)}</label>
         </div>
         {error && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
+          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
             {error}
           </p>
         )}
         <button
           disabled={busy || !backendReady}
-          className="w-full select-none rounded-lg bg-gradient-to-tr from-blue-900 to-blue-700 px-6 py-3 text-center text-xs font-bold uppercase text-white shadow-md shadow-blue-900/20 transition-all hover:shadow-lg hover:shadow-blue-900/30 active:opacity-85 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
+          className="w-full select-none rounded-md border-2 border-blue-900 bg-blue-900 px-6 py-3 text-center text-sm font-bold text-paper shadow-[3px_3px_0_rgb(20_40_75/0.22)] transition-transform hover:-translate-y-px active:translate-y-px disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none"
         >
           {busy ? "…" : mode === "in" ? t(UI.signIn) : t(UI.signUp)}
         </button>

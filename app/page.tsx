@@ -9,7 +9,6 @@ const MigrationMap = dynamic(() => import("@/components/migration-map").then((m)
 });
 import { FeatureBookshelf } from "@/components/feature-bookshelf";
 import Link from "next/link";
-import { NepalSkyline } from "@/components/nepal-scene";
 import { useEffect, useState } from "react";
 import { DEMO_CASES } from "@/lib/demo";
 import { UI, useLang, useT } from "@/components/lang";
@@ -126,53 +125,54 @@ export default function Home() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Hero */}
-      {/* The hero sits directly on the illustrated sky of the site background. */}
-      <section className="relative z-10 px-1 pb-6 pt-2 text-slate-900 sm:px-2 sm:pb-10 sm:pt-6">
-        {/* Wider than the rest of the page, so the map on the right can be large. */}
-        {/* One column (text, then the map) until the screen is wide enough for both side by side. Every column is
-            minmax(0, ...), so a long line inside the map (the destinations row on phones) scrolls in its own box
-            instead of widening the page. */}
-        <div className="relative left-1/2 grid w-[min(82rem,calc(100vw-1.5rem))] -translate-x-1/2 grid-cols-1 items-center gap-8 xl:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] xl:gap-10">
-          <div className="rise min-w-0 xl:pl-4">
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-5xl xl:leading-[1.12]">{t(UI.tagline)}</h1>
+      {/* Hero: the illustration is the section's background. Text and the bare map sit in its empty upper part, so nothing covers the art. */}
+      <section className="relative left-1/2 -mt-6 flex min-h-[calc(100svh-4.5rem)] w-screen -translate-x-1/2 bg-[#f6f0e4] bg-[url(/brand/background.jpeg)] bg-[length:max(100%,900px)_auto] bg-[position:40%_calc(100%+max(2vw,18px))] bg-no-repeat sm:-mt-8">
+        {/* Text hugs the left edge and the map the right edge, so the hero is only as tall as the map plus the art below it. */}
+        <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 items-start gap-5 px-4 pb-[calc(max(100vw,900px)*0.17)] pt-5 text-slate-900 sm:px-8 sm:pt-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:px-12">
+          <div className="rise min-w-0 xl:ml-[3.5vw] xl:mt-[3.5vw] xl:max-w-sm">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl xl:text-4xl xl:leading-[1.12]">{t(UI.tagline)}</h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg xl:max-w-md">
               {ne
                 ? "सम्झौताको फोटो खिच्नुहोस्। रक्षाले नेपालीमा बुझाउँछ र कानूनसँग जाँच्छ।"
                 : "Photograph your contract. Raksha explains it in Nepali and checks it against Nepal's law."}
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href="/analyze" className="btn-primary w-full sm:w-auto">
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+              <Link
+                href="/analyze"
+                className="inline-flex items-center justify-center gap-2 rounded-md border-2 border-[#14284b] bg-[#14284b] px-4 py-2 text-sm font-bold text-[#fbf6ec] shadow-[3px_3px_0_rgb(20_40_75/0.22)] transition-transform hover:-translate-y-px active:translate-y-px"
+              >
                 <span>{t(UI.analyze)}</span>
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
-              <a href="#samples" className="btn w-full border border-blue-900/30 bg-white text-blue-900 hover:bg-slate-50 sm:w-auto">
+              <a
+                href="#samples"
+                className="inline-flex items-center justify-center rounded-md border-2 border-[#14284b] bg-[#f6efdf]/80 px-4 py-2 text-sm font-bold text-[#14284b] transition-colors hover:bg-[#eadfc9]"
+              >
                 {t(UI.tryDemo)}
               </a>
             </div>
-            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-              <Link href="/verify" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
-                <ShieldAlertIcon className="h-4 w-4 text-accent" />
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#14284b]">
+              <Link href="/verify" className="inline-flex items-center gap-1 underline decoration-[#14284b]/40 decoration-dotted underline-offset-4 hover:decoration-solid">
+                <ShieldAlertIcon className="h-3.5 w-3.5 text-accent" />
                 {ne ? "परमिट ठगी जाँच" : "Is my permit a scam?"}
               </Link>
-              <Link href="/agencies" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
-                <BuildingIcon className="h-4 w-4 text-blue-800" />
+              <Link href="/agencies" className="inline-flex items-center gap-1 underline decoration-[#14284b]/40 decoration-dotted underline-offset-4 hover:decoration-solid">
+                <BuildingIcon className="h-3.5 w-3.5" />
                 {ne ? "एजेन्सी जाँच्नुहोस्" : "Check an agency"}
               </Link>
-              <Link href="/learn" className="inline-flex items-center gap-1.5 text-blue-900 underline-offset-4 hover:underline">
-                <FlagIcon className="h-4 w-4 text-blue-800" />
+              <Link href="/learn" className="inline-flex items-center gap-1 underline decoration-[#14284b]/40 decoration-dotted underline-offset-4 hover:decoration-solid">
+                <FlagIcon className="h-3.5 w-3.5" />
                 {ne ? "जानुअघि जान्नुहोस्" : "Know before you go"}
               </Link>
             </div>
           </div>
           {/* Real labour-approval numbers by district, refreshed from DoFE's monthly reports. */}
-          <MigrationMap />
+          <div className="w-full min-w-0 max-w-[780px] xl:justify-self-end">
+            <MigrationMap bare />
+          </div>
         </div>
       </section>
 
-      {/* The story band runs edge to edge under the hero and is never covered: home, the worker checking his
-          contract, and the plane leaving for work abroad. */}
-      <NepalSkyline className="relative left-1/2 w-screen -translate-x-1/2" />
       <div className="space-y-16 pb-4 pt-4 sm:space-y-20">
       {/* Why it matters */}
       <section className="card grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
@@ -196,7 +196,7 @@ export default function Home() {
           </p>
           {stats && stats.analyses > 0 ? (
             <div
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-950"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-4 py-3 text-sm font-semibold text-blue-950"
               data-testid="live-stats"
             >
               <span>

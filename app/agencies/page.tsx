@@ -34,7 +34,7 @@ export default function Agencies() {
 
       {s && s.total > 0 && (
         <p
-          className="rounded-xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-sm font-semibold text-blue-950 sm:text-base"
+          className="rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-4 py-3 text-sm font-semibold text-blue-950 sm:text-base"
           data-testid="register-stats"
         >
           {en

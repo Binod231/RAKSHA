@@ -33,8 +33,8 @@ export default function Shared({ params }: PageProps<"/s/[token]">) {
   }
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-950">
-        <InfoIcon className="h-4 w-4 shrink-0 text-sky-700" />
+      <div className="flex items-center gap-2.5 rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-4 py-3 text-sm font-medium text-slate-900">
+        <InfoIcon className="h-4 w-4 shrink-0 text-blue-800" />
         <span>
           {t({
             ne: "यो नतिजा परिवारको सदस्यले सेयर गरेको हो। हेर्न मात्र मिल्छ।",

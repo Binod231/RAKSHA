@@ -149,8 +149,8 @@ export function ResultView({
       <DisplayBar showSimple />
       {title && <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>}
       {sample && (
-        <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-medium text-sky-950">
-          <ShieldAlertIcon className="h-4 w-4 shrink-0 text-sky-700" />
+        <div className="flex items-center gap-2 rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-4 py-2.5 text-sm font-medium text-slate-900">
+          <ShieldAlertIcon className="h-4 w-4 shrink-0 text-blue-800" />
           <span>
             {lang === "ne"
               ? "यो नमूना सम्झौता हो: काल्पनिक व्यक्ति र कम्पनी, वास्तविक सम्झौता होइन।"

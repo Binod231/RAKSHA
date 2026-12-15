@@ -95,7 +95,7 @@ export default function Impact() {
                   <b className="tabular-nums text-slate-950">{digits(x.n, lang)}</b>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-red-700" style={{ width: `${(x.n / max) * 100}%` }} />
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(x.n / max) * 100}%` }} />
                 </div>
               </li>
             ))}

@@ -148,6 +148,31 @@ a {
 
 /* From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/big-cougar-25
    MIT License, Copyright (c) mobinkakei (Mobeen) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .rise,
+  .rise-2 {
+    animation: none;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    font-size: 12pt;
+  }
+  header,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+}
+
+
+/* From Uiverse.io by mobinkakei - https://uiverse.io/mobinkakei/big-cougar-25
+   MIT License, Copyright (c) mobinkakei (Mobeen) */
 .auth-field {
   position: relative;
   height: 2.75rem;

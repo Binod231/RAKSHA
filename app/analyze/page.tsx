@@ -173,7 +173,7 @@ export default function Analyze() {
       <DisplayBar />
 
       {auth === "out" && (
-        <div className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 sm:flex-row sm:items-center sm:justify-between" data-testid="guest-note">
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-4 py-3 text-sm text-slate-900 sm:flex-row sm:items-center sm:justify-between" data-testid="guest-note">
           <span>
             {t({
               ne: "खाता बिना दिनमा २ वटा सम्झौता जाँच्न सकिन्छ। नतिजा सुरक्षित गरिँदैन।",
@@ -187,8 +187,8 @@ export default function Analyze() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-sm text-emerald-950">
-          <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-slate-300 border-l-4 border-l-blue-900 bg-white px-3.5 py-3 text-sm text-slate-900">
+          <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-blue-800" />
           <span>
             {t(UI.privacy)}{" "}
             <Link href="/privacy" className="font-semibold underline">
@@ -196,7 +196,7 @@ export default function Analyze() {
             </Link>
           </span>
         </div>
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-3 text-sm text-amber-950">
+        <div className="flex items-start gap-2.5 rounded-xl border border-slate-300 border-l-4 border-l-accent bg-white px-3.5 py-3 text-sm text-slate-900">
           <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <span>
             {t({

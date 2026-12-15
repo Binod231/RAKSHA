@@ -35,7 +35,7 @@ export default function Verify() {
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
           {en ? "Is my permit or job offer a scam?" : "मेरो परमिट वा जागिरको प्रस्ताव ठगी हो?"}
         </h1>
-        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-950">
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-slate-300 border-l-4 border-l-accent bg-white px-4 py-3 text-sm text-slate-900">
           <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <p>
             {en
