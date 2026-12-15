@@ -19,7 +19,7 @@ jobs:
       - name: Pages and icons answer
         run: |
           set -eu
-          for path in / /analyze /agencies /verify /rules /impact /sign-in /demo/bad /icon.svg /manifest.webmanifest; do
+          for path in / /analyze /agencies /verify /learn /rules /impact /sign-in /demo/bad /icon.svg /manifest.webmanifest; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 --retry 2 --retry-delay 5 "${SITE}${path}")
             echo "${code} ${path}"
             [ "$code" = "200" ] || { echo "::error::${path} answered ${code}"; exit 1; }
@@ -32,10 +32,12 @@ jobs:
           total=$(echo "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')
           [ "$total" -ge 1700 ] || { echo "::error::agency register has only ${total} rows"; exit 1; }
           curl -sS --max-time 30 -f "${SITE}/api/stats" > /dev/null
-      - name: Sign-in is protected
+      - name: Analyze refuses a bad upload
         run: |
           set -eu
-          # An unauthenticated upload must be refused, not run (this also proves the endpoint is up).
+          # Guests may check contracts now, so an empty upload must be refused before the AI runs (this also proves
+          # the endpoint is up). An empty file is not counted as a guest check. GUEST_LIMIT or GUEST_BUSY are also
+          # refusals, if the runner's network or all guests have reached today's limit.
           out=$(curl -sS --max-time 30 -X POST "${SITE}/api/analyze" -F "file=@/dev/null;filename=a.pdf;type=application/pdf")
           echo "$out"
-          echo "$out" | grep -q 'SIGN_IN_REQUIRED' || { echo "::error::analyze did not require sign-in"; exit 1; }
+          echo "$out" | grep -qE '"code":"(NO_FILE|GUEST_LIMIT|GUEST_BUSY)"' || { echo "::error::analyze did not refuse an empty upload"; exit 1; }
