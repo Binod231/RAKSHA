@@ -90,6 +90,15 @@ a {
   border-radius: 6px;
 }
 
+/* Prevent global focus rings from doubling up with Amplify UI's notched fieldset border */
+[data-amplify-authenticator] input:focus,
+[data-amplify-authenticator] input:focus-visible,
+.auth-field input:focus,
+.auth-field input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 /* Headings that receive focus from code (the verdict) are not controls, so they get no ring. */
 [tabindex="-1"]:focus {
   outline: none;
@@ -202,6 +211,7 @@ a {
   color: #334155;
   font: inherit;
   font-size: 0.875rem;
+  line-height: 1.25;
   outline: 0;
   transition: border-color 150ms ease, border-width 150ms ease;
 }
@@ -220,12 +230,13 @@ a {
   top: -0.375rem;
   left: 0;
   display: flex;
+  align-items: center;
   height: 100%;
   width: 100%;
   color: #64748b;
   font-size: 0.875rem;
   font-weight: 400;
-  line-height: 4.1;
+  line-height: 1.25;
   pointer-events: none;
   user-select: none;
   transition: color 150ms ease, font-size 150ms ease, line-height 150ms ease;
@@ -266,9 +277,12 @@ a {
 }
 
 .auth-field input:focus + label {
+  top: -0.375rem;
+  align-items: flex-start;
   color: #1e3a8a;
   font-size: 0.6875rem;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .auth-field input:focus + label::before,
@@ -278,9 +292,12 @@ a {
 }
 
 .auth-field input:not(:placeholder-shown) + label {
+  top: -0.375rem;
+  align-items: flex-start;
   color: #64748b;
   font-size: 0.6875rem;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -380,13 +397,13 @@ a {
 
 /* Loading: the plane flies along the dotted route, and across the top of the screen during a page change. */
 @keyframes plane-fly {
-  0% { transform: translate(-10%, 48px) rotate(-8deg); }
-  50% { transform: translate(120%, 0) rotate(0deg); }
-  100% { transform: translate(260%, 24px) rotate(8deg); }
+  0% { transform: translate3d(-10%, 48px, 0); }
+  50% { transform: translate3d(120%, 0, 0); }
+  100% { transform: translate3d(260%, 24px, 0); }
 }
 @keyframes plane-bob {
-  0%, 100% { margin-top: 0; }
-  50% { margin-top: -4px; }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
 }
 @keyframes cloud-drift {
   0% { transform: translateX(0); }
@@ -401,13 +418,16 @@ a {
   0% { left: -8%; }
   100% { left: 104%; }
 }
-.plane-fly { animation: plane-fly 2.4s ease-in-out infinite, plane-bob 0.9s ease-in-out infinite; }
+.plane-fly { animation: plane-fly 2.4s ease-in-out infinite; will-change: transform; }
+.plane-bob { animation: plane-bob 5s ease-in-out infinite; will-change: transform; }
 .cloud { opacity: 0.8; animation: cloud-drift 3s ease-in-out infinite alternate; }
 .cloud-2 { animation-duration: 4s; }
 .route-bar { animation: route-bar 1.4s ease-in-out infinite; }
 .route-plane { animation: route-plane 1.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .plane-fly { animation: none; transform: translate(120%, 0); }
+  .plane-fly { animation: none; transform: translate3d(120%, 0, 0); }
+  .plane-bob { animation: none; transform: none; }
   .cloud, .route-bar, .route-plane { animation: none; }
   .route-plane { left: 50%; }
 }
+
