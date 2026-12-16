@@ -27,7 +27,9 @@ export function PlaneLoader({ label, compact = false }: { label?: string; compac
           <circle cx="316" cy="30" r="4" fill="#b5232f" />
         </svg>
         <span className="plane-fly absolute left-0 top-0">
-          <PlaneIcon className="h-9 w-[4.5rem]" />
+          <span className="plane-bob block">
+            <PlaneIcon className="h-9 w-[4.5rem]" />
+          </span>
         </span>
         <span className="cloud absolute left-[8%] top-2 h-3 w-12 rounded-full bg-slate-200" />
         <span className="cloud cloud-2 absolute right-[6%] top-12 h-3 w-16 rounded-full bg-slate-200" />

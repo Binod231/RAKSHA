@@ -31,26 +31,42 @@ import {
 
 type Bi = { ne: string; en: string };
 
-const STEPS: { Icon: typeof CameraIcon; title: Bi; sub: Bi }[] = [
+const STEPS: { Icon: typeof CameraIcon; title: Bi; sub: Bi; detail: Bi }[] = [
   {
     Icon: CameraIcon,
     title: { ne: "फोटो वा PDF राख्नुहोस्", en: "Photograph or upload" },
     sub: { ne: "मोबाइलबाट सिधै, ४ पेजसम्म", en: "Straight from your phone, up to 4 pages" },
+    detail: {
+      ne: "क्यामेरा, ग्यालेरी फोटो (JPG/PNG), वा PDF प्रस्तावपत्र समर्थित छ।",
+      en: "Supports camera capture, gallery photos (JPG/PNG), or PDF offer letters.",
+    },
   },
   {
     Icon: LanguagesIcon,
     title: { ne: "सरल नेपालीमा बुझ्नुहोस्", en: "Read it in plain Nepali" },
     sub: { ne: "तलब, समय, कटौती, बासस्थान", en: "Wage, hours, deductions, housing" },
+    detail: {
+      ne: "अंग्रेजी वा अरबी कानुनी शब्दलाई रोजमर्रा नेपालीमा बुझाउँछ।",
+      en: "Translates complex legal English or Arabic terms into clear everyday Nepali.",
+    },
   },
   {
     Icon: FlagIcon,
     title: { ne: "रातो झण्डा हेर्नुहोस्", en: "See the red flags" },
     sub: { ne: "कानून र नीतिको स्रोत सहित", en: "With the law or policy behind each" },
+    detail: {
+      ne: "सेवा शुल्क, राहदानी रोक्ने चलन र अधिवासलाई वैदेशिक रोजगार ऐनसँग जाँच्छ।",
+      en: "Checks service fees, passport retention, and overtime against Nepal's Foreign Employment Act.",
+    },
   },
   {
     Icon: FileTextIcon,
     title: { ne: "प्रश्न र उजुरी पाउनुहोस्", en: "Get questions and a complaint" },
     sub: { ne: "हस्ताक्षरअघि सोध्ने कुरा र विभागका लागि पत्र", en: "What to ask before signing, and a letter for DoFE" },
+    detail: {
+      ne: "हस्ताक्षरअघि एजेन्टलाई सोध्ने सूची र विभागका लागि तयार उजुरी मसौदा दिन्छ।",
+      en: "Generates a pre-departure agent checklist and a ready-to-file DoFE complaint draft.",
+    },
   },
 ];
 
@@ -116,12 +132,21 @@ export default function Home() {
   const { lang } = useLang();
   const ne = lang === "ne";
   const [stats, setStats] = useState<{ analyses: number; flags: number } | null>(null);
+  const [activeStep, setActiveStep] = useState(1);
 
   useEffect(() => {
     fetch("/api/stats")
       .then((r) => (r.ok ? r.json() : null))
       .then(setStats)
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setActiveStep((current) => (current >= STEPS.length ? 1 : current + 1));
+    }, 2400);
+
+    return () => window.clearInterval(interval);
   }, []);
 
   return (
@@ -231,25 +256,95 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section className="space-y-6">
-        <h2 className="section-title">{ne ? "कसरी काम गर्छ" : "How it works"}</h2>
-        <ol className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent lg:block" aria-hidden="true" />
-          {STEPS.map(({ Icon, title, sub }, i) => (
-            <li key={i} className="relative flex gap-4 lg:flex-col lg:gap-3">
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-blue-900 shadow-card ring-2 ring-slate-200">
-                <Icon className="h-5 w-5" />
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-extrabold text-white">
-                  {digits(i + 1, lang)}
-                </span>
-              </span>
-              <div>
-                <h3 className="font-bold leading-snug text-slate-950">{t(title)}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">{t(sub)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      <section className="py-2 sm:py-4">
+        <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-[38px]">
+          {ne ? "कसरी काम गर्छ" : "How it works"}
+        </h2>
+        <div className="relative mt-10 sm:mt-12">
+          <div
+            aria-hidden="true"
+            className="absolute left-[34px] right-[calc(25%-16px)] top-[34px] hidden h-px overflow-hidden rounded-full bg-slate-200 md:block"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-accent via-[#c83232] to-amber-600 transition-[width] duration-700 ease-out"
+              style={{ width: `${activeStep === 1 ? 0 : ((activeStep - 1) / (STEPS.length - 1)) * 100}%` }}
+            />
+          </div>
+
+          <ol className="relative z-10 grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-4 md:gap-x-8 lg:gap-x-10">
+            {STEPS.map(({ Icon, title, sub, detail }, i) => {
+              const stepId = i + 1;
+              const isActive = activeStep === stepId;
+              const isCompleted = activeStep > stepId;
+
+              return (
+                <li key={stepId}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStep(stepId)}
+                    onMouseEnter={() => setActiveStep(stepId)}
+                    aria-pressed={isActive}
+                    className="group w-full text-left"
+                  >
+                    <span className="relative mb-6 inline-flex h-[68px] w-[68px] items-center justify-center">
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-0 rounded-full transition-all duration-500 ${
+                          isActive
+                            ? "scale-[1.22] bg-accent/10 ring-2 ring-accent/25"
+                            : "scale-100 bg-transparent"
+                        }`}
+                      />
+                      <span
+                        className={`relative flex h-[68px] w-[68px] items-center justify-center rounded-full bg-white text-blue-950 transition-all duration-300 ${
+                          isActive
+                            ? "-translate-y-0.5 border-[1.5px] border-accent/55 shadow-[0_8px_22px_-6px_rgb(181_35_47_/_0.22)]"
+                            : isCompleted
+                              ? "border border-slate-300 shadow-card"
+                              : "border border-slate-200 shadow-[0_2px_8px_rgb(16_35_63_/_0.03)] group-hover:-translate-y-0.5 group-hover:border-slate-300"
+                        }`}
+                      >
+                        <Icon
+                          className={`h-6 w-6 transition-transform duration-500 ${
+                            isActive ? "scale-110" : "group-hover:scale-105"
+                          }`}
+                        />
+                      </span>
+                      <span
+                        className={`absolute -right-1.5 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-white shadow-sm transition-transform duration-300 ${
+                          isActive ? "scale-110 ring-2 ring-paper" : "group-hover:scale-110"
+                        }`}
+                      >
+                        {digits(stepId, lang)}
+                      </span>
+                    </span>
+
+                    <span
+                      className={`block text-[19px] font-bold leading-[1.3] tracking-tight transition-colors duration-300 sm:text-[20px] ${
+                        isActive ? "text-slate-950" : "text-slate-900 group-hover:text-slate-950"
+                      }`}
+                    >
+                      {t(title)}
+                    </span>
+                    <span className="mt-2 block max-w-[250px] text-[15px] leading-[1.55] text-slate-600">
+                      {t(sub)}
+                    </span>
+                    <span
+                      aria-hidden={!isActive}
+                      className={`mt-3.5 block h-24 overflow-hidden transition-opacity duration-300 ${
+                        isActive ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
+                      <span className="block max-w-[260px] rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-[12.5px] leading-snug text-slate-700">
+                        {t(detail)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
 
       {/* Samples */}
@@ -264,33 +359,33 @@ export default function Home() {
           <div className="mx-auto w-[300px] max-w-full">
             <HoloResultCard ne={ne} />
           </div>
-        <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-          {DEMO_CASES.map((c) => {
-            const v = VERDICT_STYLE[c.slug];
-            return (
-              <li key={c.slug}>
-                <Link
-                  href={`/demo/${c.slug}`}
-                  className="card group relative flex h-full flex-col justify-between overflow-hidden p-5 pt-6 transition-all hover:-translate-y-0.5 hover:shadow-lift"
-                >
-                  <span className={`absolute inset-x-0 top-0 h-1.5 ${v.bar}`} aria-hidden="true" />
-                  <div>
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${v.pill}`}>
-                      <v.Icon className="h-3.5 w-3.5" />
-                      {t(v.label)}
+          <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+            {DEMO_CASES.map((c) => {
+              const v = VERDICT_STYLE[c.slug];
+              return (
+                <li key={c.slug}>
+                  <Link
+                    href={`/demo/${c.slug}`}
+                    className="card group relative flex h-full flex-col justify-between overflow-hidden p-5 pt-6 transition-all hover:-translate-y-0.5 hover:shadow-lift"
+                  >
+                    <span className={`absolute inset-x-0 top-0 h-1.5 ${v.bar}`} aria-hidden="true" />
+                    <div>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${v.pill}`}>
+                        <v.Icon className="h-3.5 w-3.5" />
+                        {t(v.label)}
+                      </span>
+                      <p className="mt-3 text-lg font-bold leading-snug text-slate-950 group-hover:text-blue-900">{t(c.title)}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(c.blurb)}</p>
+                    </div>
+                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-blue-800">
+                      {ne ? "विश्लेषण हेर्नुहोस्" : "View analysis"}
+                      <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                     </span>
-                    <p className="mt-3 text-lg font-bold leading-snug text-slate-950 group-hover:text-blue-900">{t(c.title)}</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(c.blurb)}</p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-blue-800">
-                    {ne ? "विश्लेषण हेर्नुहोस्" : "View analysis"}
-                    <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
           <span className="font-medium">
