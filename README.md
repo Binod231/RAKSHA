@@ -1,4 +1,4 @@
-# Raksha (रक्षा): a contract guardian for Nepali migrant workers
+# Raksha (रक्षा): A contract guardian for Nepali migrant workers
 
 > Photograph a foreign-employment contract. Raksha explains it in plain Nepali, flags red flags against Nepal's foreign-employment rules (each with a source), checks the recruiting agency against the Department of Foreign Employment's own register, and drafts a complaint letter.
 
