@@ -90,6 +90,15 @@ a {
   border-radius: 6px;
 }
 
+/* Prevent global focus rings from doubling up with Amplify UI's notched fieldset border */
+[data-amplify-authenticator] input:focus,
+[data-amplify-authenticator] input:focus-visible,
+.auth-field input:focus,
+.auth-field input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 /* Headings that receive focus from code (the verdict) are not controls, so they get no ring. */
 [tabindex="-1"]:focus {
   outline: none;
