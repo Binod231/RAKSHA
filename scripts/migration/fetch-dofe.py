@@ -12,7 +12,7 @@ duplicate spellings (for example "Cambodia" and "Combodia") into one country.
 Older reports are scanned images with no text; they are skipped, never guessed.
 Needs pdftotext (poppler-utils). Uses only the Python standard library.
 """
-import html, json, os, re, subprocess, sys, tempfile, urllib.request
+import html, json, os, re, subprocess, sys, tempfile, time, urllib.request
 
 LIST_URL = "https://dofe.gov.np/category/report-list"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -31,10 +31,16 @@ def aliases():
     return dict(re.findall(r'^\s+([a-z]+): "([a-z-]+)",$', block, re.M))
 
 
-def get(url, timeout=60):
+def get(url, timeout=60, attempts=1):
     req = urllib.request.Request(url, headers={"User-Agent": "Raksha data sync (github.com/Binod231/RAKSHA)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if attempt == attempts:
+                raise
+            time.sleep(attempt * 5)
 
 
 def parse_report(pdf_path, source_url=""):
@@ -141,7 +147,11 @@ PROGRESS = re.compile(r"progress|pragati|प्रगति|मसान्त",
 
 def report_pdfs():
     """PDF links in the progress-report posts on DoFE's report list, newest first."""
-    page = get(LIST_URL).decode("utf-8", "replace")
+    try:
+        page = get(LIST_URL, timeout=60, attempts=3).decode("utf-8", "replace")
+    except Exception as e:
+        print(f"::warning::could not reach {LIST_URL} (will retry tomorrow): {e}")
+        return []
     seen, out = set(), []
     for href, title in re.findall(r'href="(/content/\d+/[^"]+)"[^>]*>(.*?)</a>', page, re.S):
         if href in seen or not PROGRESS.search(href + " " + html.unescape(re.sub(r"<[^>]+>", " ", title))):
@@ -168,15 +178,10 @@ def main():
         if url in known:
             continue
         with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
-            body = None
-            for attempt in (1, 2):  # DoFE's file server sometimes drops a connection; one retry, then move on
-                try:
-                    body = get(url, timeout=120)
-                    break
-                except Exception as e:
-                    if attempt == 2:
-                        print(f"::warning::could not download {url} (will retry tomorrow): {e}")
-            if body is None:
+            try:
+                body = get(url, timeout=120, attempts=2)
+            except Exception as e:
+                print(f"::warning::could not download {url} (will retry tomorrow): {e}")
                 continue
             f.write(body); f.flush()
             try:
