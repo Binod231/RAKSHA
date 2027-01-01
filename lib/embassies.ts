@@ -4,6 +4,7 @@
  * where a page prints a number without its area code, that number is left out rather than guessed.
  * Numbers can change, so the app always shows the source link next to them.
  */
+import { MISSION_CONTACTS, missionFor } from "./missions";
 export type Contact = { label: { ne: string; en: string }; value: string; kind: "tel" | "email" };
 export type Embassy = { country: string; name: { ne: string; en: string }; contacts: Contact[]; source: string };
 
@@ -116,3 +117,27 @@ export function embassyFor(country: string): Embassy | null {
 
 /** A tel: link that dials exactly the printed number. */
 export const telHref = (value: string) => `tel:${value.replace(/[^\d+]/g, "").replace(/^00/, "+")}`;
+
+export type Help = {
+  name: { ne: string; en: string };
+  contacts: Contact[];
+  /** The page the contacts came from (the mission's contact page), or its website when none is recorded. */
+  source: string | null;
+  site: string;
+  /** When the contacts were last checked against the page, in both languages. */
+  checked: { ne: string; en: string };
+  /** False when Nepal has no embassy in the country and another mission serves it. */
+  resident: boolean;
+};
+/**
+ * Everything "help abroad" shows for a country: its embassy with contacts where we have copied them, or the mission that
+ * serves it, straight from the Ministry of Foreign Affairs' lists. Null only for a country the Ministry does not list.
+ */
+export function helpFor(country: string): Help | null {
+  const m = missionFor(country);
+  const e = embassyFor(country);
+  if (e) return { name: e.name, contacts: e.contacts, source: e.source, site: m?.mission.site ?? e.source, checked: { ne: "१४ डिसेम्बर २०२६", en: "14 Dec 2026" }, resident: true };
+  if (!m) return null;
+  const c = MISSION_CONTACTS[m.id];
+  return { name: { en: m.mission.name, ne: m.mission.name }, contacts: c?.contacts ?? [], source: c?.source ?? null, site: m.mission.site, checked: { ne: "सन् २०२७ जनवरी १", en: "1 Jan 2027" }, resident: m.resident };
+}

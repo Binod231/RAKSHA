@@ -1,5 +1,6 @@
 "use client";
-import { DOFE_HELP, MISSIONS_LIST, embassyFor, telHref, type Contact } from "@/lib/embassies";
+import { DOFE_HELP, MISSIONS_LIST, helpFor, telHref, type Contact } from "@/lib/embassies";
+import { MISSIONS_SOURCE } from "@/lib/missions";
 import { useLang } from "./lang";
 
 function ContactLine({ c, ne }: { c: Contact; ne: boolean }) {
@@ -20,18 +21,32 @@ function ContactLine({ c, ne }: { c: Contact; ne: boolean }) {
 export function EmbassyHelp({ country, countryName }: { country: string; countryName: string }) {
   const { lang } = useLang();
   const ne = lang === "ne";
-  const e = embassyFor(country);
+  const e = helpFor(country);
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid="embassy-help">
       <p className="font-bold text-slate-950">{ne ? `${countryName}मा मद्दत चाहिए` : `If you need help in ${countryName}`}</p>
       {e ? (
         <>
           <p className="mt-0.5 text-sm text-slate-700">{ne ? e.name.ne : e.name.en}</p>
-          <ul className="mt-2 space-y-1.5">
-            {e.contacts.map((c) => (
-              <ContactLine key={c.value} c={c} ne={ne} />
-            ))}
-          </ul>
+          {!e.resident && (
+            <p className="mt-1 text-sm text-slate-600">
+              {ne
+                ? `नेपालको ${countryName}मा आफ्नै दूतावास छैन। यो देश माथिको नियोगले हेर्छ।`
+                : `Nepal has no embassy in ${countryName}. This mission also serves it.`}
+            </p>
+          )}
+          {e.contacts.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {e.contacts.map((c) => (
+                <ContactLine key={c.value} c={c} ne={ne} />
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-sm">
+            <a href={e.site} target="_blank" rel="noreferrer" className="font-semibold text-blue-900 underline underline-offset-2">
+              {ne ? "नियोगको आधिकारिक वेबसाइट" : "Official website of this mission"}
+            </a>
+          </p>
         </>
       ) : (
         <p className="mt-1 text-sm text-slate-700">
@@ -48,9 +63,14 @@ export function EmbassyHelp({ country, countryName }: { country: string; country
       </ul>
       <p className="mt-2 text-[11px] text-slate-500">
         {ne ? "नम्बर परिवर्तन हुन सक्छन्। " : "Numbers can change. "}
-        {e && (
+        {e?.source && (
           <a href={e.source} target="_blank" rel="noreferrer" className="underline">
-            {ne ? "दूतावासको सम्पर्क पृष्ठ (१४ डिसेम्बर २०२६ मा जाँचिएको)" : "Embassy contact page (checked 14 Dec 2026)"}
+            {ne ? `नियोगको सम्पर्क पृष्ठ (${e.checked.ne} मा जाँचिएको)` : `Mission contact page (checked ${e.checked.en})`}
+          </a>
+        )}{" "}
+        {e && (
+          <a href={MISSIONS_SOURCE} target="_blank" rel="noreferrer" className="underline">
+            {ne ? "कुन नियोगले कुन देश हेर्छ: परराष्ट्र मन्त्रालय" : "Which mission serves which country: Ministry of Foreign Affairs"}
           </a>
         )}
       </p>

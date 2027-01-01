@@ -15,6 +15,14 @@ export const SOURCES = {
     label: "The Kathmandu Post: free-visa free-ticket policy, seven countries",
     url: "https://kathmandupost.com/money/2023/05/11/task-force-studying-effectiveness-of-free-visa-free-ticket-policy",
   },
+  epsKorea: {
+    label: "EPS Nepal (DoFE): Korea's government-to-government Employment Permit System",
+    url: "https://epsnepal.gov.np/page/about-us",
+  },
+  japanSsw: {
+    label: "Japan Ministry of Foreign Affairs: Japan-Nepal cooperation memorandum on specified skilled workers (2019)",
+    url: "https://www.mofa.go.jp/press/release/press4e_002398.html",
+  },
   forcedLabour: {
     label: "ILO indicators of forced labour (retention of identity documents)",
     url: "https://www.ilo.org/sites/default/files/2025-11/ILO%20Indicators%20of%20Forced%20Labour%202025.pdf",

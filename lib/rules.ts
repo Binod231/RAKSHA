@@ -21,6 +21,46 @@ const FREE_VISA_WHY: Bi = {
   en: "Under Nepal's free-visa free-ticket policy (from July 2015) the employer pays for the visa and air ticket for Malaysia, Qatar, Saudi Arabia, UAE, Kuwait, Bahrain and Oman. The agency's service charge is capped at NPR 10,000.",
 };
 
+/**
+ * South Korea and Japan have their own official routes. Each flag is worded as a check to make, taken
+ * from the page it cites: it never says a contract is illegal, and no fee limit is claimed for either country.
+ */
+function routeFlags(t: Extraction): Flag[] {
+  const id = destinationLabel(t.destination_country, t.destination_name).id;
+  const pays = t.worker_fees.some((f) => (f.amount ?? 0) > 0);
+  if (id === "south-korea" && (t.agency_name || pays))
+    return [
+      {
+        id: "KOREA_EPS",
+        // Medium only when the worker is asked to pay: that is the moment to check before handing money over.
+        severity: pays ? "medium" : "low",
+        title: { ne: "कोरियाको काम सामान्यतया सरकारी ईपीएस प्रणालीबाट हुन्छ", en: "Jobs in South Korea are normally arranged through the government's EPS system" },
+        why: {
+          ne: "दक्षिण कोरियाका लागि कामदार सामान्यतया नेपाल र कोरिया सरकारबीचको ईपीएस प्रणालीबाट छनोट हुन्छन्, जुन वैदेशिक रोजगार विभागको ईपीएस कोरिया शाखाले चलाउँछ। एजेन्टलाई पैसा तिर्नुअघि यो जागिर र शुल्क साँचो हो कि होइन, ईपीएस नेपालसँग यकिन गर्नुहोस्।",
+          en: "Workers for South Korea are normally selected through the EPS government-to-government system run by DoFE's EPS Korea Section. Before paying an agent, confirm with EPS Nepal that the job and the fee are real.",
+        },
+        action: { ne: "epsnepal.gov.np मा जाँच्नुहोस् वा विभागलाई सोध्नुहोस्।", en: "Check on epsnepal.gov.np or ask DoFE." },
+        question: { ne: "यो जागिर ईपीएस प्रणालीबाट हो कि होइन?", en: "Is this job part of the EPS system?" },
+        source: SOURCES.epsKorea,
+      },
+    ];
+  if (id === "japan")
+    return [
+      {
+        id: "JAPAN_SSW",
+        severity: "low",
+        title: { ne: "जापानको काममा एजेन्सी र माग पत्र यकिन गर्नुहोस्", en: "For Japan, confirm the agency and the demand letter" },
+        why: {
+          ne: "नेपाल र जापानले विशेष दक्ष कामदारबारे सहकार्य सम्झौता गरेका छन्, जसको उद्देश्य खराब मध्यस्थकर्ता हटाउनु हो। एजेन्सी र माग पत्र स्वीकृत छ कि छैन, विभागसँग यकिन गर्नुहोस्।",
+          en: "Nepal and Japan signed a cooperation memorandum on specified skilled workers, aimed at removing bad intermediaries. Confirm with DoFE that the agency and the demand letter are approved.",
+        },
+        action: { ne: "वैदेशिक रोजगार विभागसँग सोध्नुहोस्।", en: "Ask DoFE." },
+        question: { ne: "यो एजेन्सी र माग पत्र स्वीकृत छन् कि छैनन्?", en: "Are this agency and demand letter approved?" },
+        source: SOURCES.japanSsw,
+      },
+    ];
+  return [];
+}
 const rules: Rule[] = [
   // 1. Worker pays visa or air ticket (fee or salary deduction)
   (t) => {
@@ -380,7 +420,7 @@ const rules: Rule[] = [
         ]
       : [],
 
-  // 13. Country outside the free-visa list
+  // 13. Country outside the free-visa list (plus, for South Korea and Japan, the route an official page names)
   (t) =>
     t.destination_country === "Other" || t.destination_country === "Unknown"
       ? [
@@ -401,6 +441,7 @@ const rules: Rule[] = [
             question: { ne: "यो देशका लागि कानूनी शुल्क कति हो?", en: "What is the legal fee for this country?" },
             source: SOURCES.freeVisaPost,
           },
+          ...routeFlags(t),
         ]
       : [],
 

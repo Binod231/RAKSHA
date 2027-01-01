@@ -147,3 +147,28 @@ describe("destinations outside the free-visa list", () => {
     assert.equal(f?.title.en, "Destination is not on the free-visa list");
   });
 });
+
+describe("South Korea and Japan routes", () => {
+  const korea = (over: object) => ({ ...base("good"), destination_country: "Other", destination_name: "South Korea", ...over }) as never;
+  const flagIds = (t: never) => evaluate(t, active, null).flags.map((f) => f.id);
+  it("Korea: asks to confirm EPS when an agent or a fee is involved, and claims no fee cap", () => {
+    const ids = flagIds(korea({ agency_name: "Some Agency", worker_fees: [fee("service_charge", 150_000)] }));
+    assert.ok(ids.includes("KOREA_EPS") && ids.includes("COUNTRY_OTHER"));
+    assert.ok(!ids.includes("FEE_OVER_CAP"));
+    assert.ok(!flagIds(korea({ agency_name: null, worker_fees: [] })).includes("KOREA_EPS"));
+  });
+  it("Japan: always suggests confirming the agency and demand letter", () => {
+    assert.ok(flagIds({ ...base("good"), destination_country: "Other", destination_name: "Japan" } as never).includes("JAPAN_SSW"));
+  });
+  it("Korea: medium when the worker is asked to pay, low when only an agency is named", () => {
+    const sev = (t: never) => evaluate(t, active, null).flags.find((f) => f.id === "KOREA_EPS")?.severity;
+    assert.equal(sev(korea({ agency_name: "A", worker_fees: [fee("service_charge", 150_000)] })), "medium");
+    assert.equal(sev(korea({ agency_name: "A", worker_fees: [] })), "low");
+  });
+  it("neither route flag appears for a Gulf country, and both carry a source", () => {
+    assert.ok(!flagIds(base("good") as never).some((id) => id === "KOREA_EPS" || id === "JAPAN_SSW"));
+    for (const f of evaluate(korea({ agency_name: "A" }), active, null).flags.filter((x) => x.id === "KOREA_EPS")) {
+      assert.match(f.source.url, /^https:\/\//);
+    }
+  });
+});

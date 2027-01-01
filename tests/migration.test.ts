@@ -110,6 +110,14 @@ describe("destination countries", () => {
     assert.equal(destinationOf("UAE").side, "west");
     assert.equal(destinationOf("Malaysia").side, "east");
   });
+  it("names every country in DoFE's report in Nepali, and draws none that is not on the map", () => {
+    for (const c of asoj().countries as { name: string }[]) {
+      const d = destinationOf(c.name);
+      assert.notEqual(d.ne, d.en, c.name);
+    }
+    assert.equal(destinationOf("Bangladesh").side, null);
+    assert.equal(destinationOf("Spain").ne, "स्पेन");
+  });
   it("keeps an unknown country under a readable name and does not draw it", () => {
     const d = destinationOf("FRENCH POLYNESIA");
     assert.equal(d.en, "French Polynesia");
@@ -137,6 +145,11 @@ describe("before-you-sign checks on the map", () => {
       const ids = destinationChecks(id).map((c) => c.id);
       assert.ok(ids.includes("not-free-visa") && !ids.includes("fee-cap"), id);
     }
+  });
+  it("Korea and Japan get one sourced, hedged route check each, and no fee cap", () => {
+    assert.ok(destinationChecks("south-korea").some((c) => c.id === "eps-korea" && /epsnepal\.gov\.np/.test(c.source.url)));
+    assert.ok(destinationChecks("japan").some((c) => c.id === "japan-ssw" && /mofa\.go\.jp/.test(c.source.url)));
+    assert.ok(!destinationChecks("romania").some((c) => c.id === "eps-korea" || c.id === "japan-ssw"));
   });
   it("always checks the passport and the agency, and cites a source for every line", () => {
     for (const id of ["uae", "japan"]) {

@@ -62,6 +62,7 @@ export function destinationChecks(countryId: string): DestinationCheck[] {
       ...always,
     ];
   }
+  const special = countrySpecific(countryId);
   return [
     {
       id: "not-free-visa",
@@ -71,6 +72,33 @@ export function destinationChecks(countryId: string): DestinationCheck[] {
       },
       source: SOURCES.freeVisaPost,
     },
+    ...special,
     ...always,
   ];
+}
+/** Only what an official page says, in hedged words: which route a country's jobs normally come through. */
+function countrySpecific(countryId: string): DestinationCheck[] {
+  if (countryId === "south-korea")
+    return [
+      {
+        id: "eps-korea",
+        text: {
+          ne: "दक्षिण कोरियाको काम सामान्यतया सरकारी ईपीएस प्रणालीबाट हुन्छ, जुन वैदेशिक रोजगार विभागको ईपीएस कोरिया शाखाले चलाउँछ। एजेन्टलाई पैसा तिर्नुअघि ईपीएस नेपालसँग यकिन गर्नुहोस्।",
+          en: "Jobs in South Korea are normally arranged through the government's EPS system, run by DoFE's EPS Korea Section. Before paying an agent, confirm with EPS Nepal.",
+        },
+        source: SOURCES.epsKorea,
+      },
+    ];
+  if (countryId === "japan")
+    return [
+      {
+        id: "japan-ssw",
+        text: {
+          ne: "नेपाल र जापानले विशेष दक्ष कामदारबारे सहकार्य सम्झौता गरेका छन्, जसको उद्देश्य खराब मध्यस्थकर्ता हटाउनु हो। एजेन्सी र माग पत्र स्वीकृत छ कि छैन, विभागसँग यकिन गर्नुहोस्।",
+          en: "Nepal and Japan signed a cooperation memorandum on specified skilled workers, aimed at removing bad intermediaries. Confirm with DoFE that the agency and the demand letter are approved.",
+        },
+        source: SOURCES.japanSsw,
+      },
+    ];
+  return [];
 }

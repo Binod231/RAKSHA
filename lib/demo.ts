@@ -7,7 +7,7 @@ import type { AnalysisResult, Extraction, Promise_ } from "./types";
  * The flags, verdict, questions and complaint are produced by the same rules engine as a real analysis. No agency is named: real agencies are never put in a made-up contract.
  */
 export type DemoCase = {
-  slug: "bad" | "risky" | "good" | "japan";
+  slug: "bad" | "risky" | "good" | "japan" | "korea";
   /** Card colour on the home page. Fixed here so a new sample needs no lookup by name. */
   tone: "bad" | "risky" | "good";
   file: string;
@@ -197,6 +197,47 @@ export const DEMO_CASES: DemoCase[] = [
         { label: { ne: "तलब कटौती", en: "Salary deductions" }, value: { ne: "बसोबासको लागि महिनाको ३५,००० येन", en: "JPY 35,000 a month for the dormitory" } },
         { label: { ne: "तपाईंले तिर्ने शुल्क", en: "Fees you pay" }, value: { ne: "सेवा शुल्क रु ४०,००० र तालिम रु १५,०००", en: "Service charge NPR 40,000 and training NPR 15,000" } },
         { label: { ne: "फिर्ती टिकट", en: "Return ticket" }, value: { ne: "तपाईंले तिर्ने", en: "You pay" } },
+      ],
+    },
+  },
+  {
+    slug: "korea",
+    tone: "risky",
+    file: "/samples/sample-contract-korea.pdf",
+    title: { ne: "नमूना ५: कोरिया कारखाना (एजेन्टमार्फत)", en: "Sample 5: Korea factory, through an agent" },
+    blurb: {
+      ne: "कोरियाको काम सामान्यतया सरकारी ईपीएसबाट हुन्छ। एजेन्टलाई ठूलो रकम तिर्नुअघि जाँच्नुहोस्।",
+      en: "Korea jobs normally go through the government's EPS. Check before paying an agent a large fee.",
+    },
+    terms: {
+      ...base,
+      document_language: "English",
+      destination_country: "Other",
+      destination_name: "South Korea",
+      agency_licence_no: null,
+      agency_name: "Private agent (no name given)",
+      job_title: "Metal parts factory worker",
+      monthly_wage: { amount: 2100000, currency: "KRW" },
+      hours_per_day: 8,
+      days_per_week: 5,
+      overtime_paid: "unclear",
+      housing: "provided",
+      food: "unclear",
+      contract_months: 24,
+      deductions: [],
+      worker_fees: [{ description: "Agent service charge for securing the job", amount: 150000, currency: "NPR", category: "service_charge", per: "once", months: null }],
+      return_ticket_paid_by: "employer",
+      summary: {
+        ne: "२४ महिनाको कारखानाको सम्झौता, मासिक २१,००,००० वन। दैनिक ८ घण्टा, हप्तामा ५ दिन। एजेन्टलाई रु १,५०,००० तिर्नुपर्छ र ओभरटाइमबारे स्पष्ट छैन।",
+        en: "A 24-month factory contract at KRW 2,100,000 a month. 8 hours a day, 5 days a week. You pay an agent NPR 150,000 and overtime is not clear.",
+      },
+      key_terms: [
+        { label: { ne: "गन्तव्य", en: "Destination" }, value: { ne: "दक्षिण कोरिया", en: "South Korea" } },
+        { label: { ne: "मासिक तलब", en: "Monthly wage" }, value: { ne: "२१,००,००० वन", en: "KRW 2,100,000" } },
+        { label: { ne: "काम गर्ने समय", en: "Working hours" }, value: { ne: "दिनमा ८ घण्टा, हप्तामा ५ दिन", en: "8 hours a day, 5 days a week" } },
+        { label: { ne: "तपाईंले तिर्ने शुल्क", en: "Fees you pay" }, value: { ne: "एजेन्टलाई रु १,५०,०००", en: "NPR 150,000 to the agent" } },
+        { label: { ne: "बसोबास", en: "Housing" }, value: { ne: "कम्पनीले दिने", en: "Provided by the company" } },
+        { label: { ne: "फिर्ती टिकट", en: "Return ticket" }, value: { ne: "रोजगारदाताले तिर्ने", en: "Paid by the employer" } },
       ],
     },
   },

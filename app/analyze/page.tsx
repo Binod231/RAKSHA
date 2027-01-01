@@ -165,6 +165,10 @@ export default function Analyze() {
           {t({
             ne: "सम्झौताको फोटो वा PDF राख्नुहोस् — रक्षाले मुख्य सर्त नेपालीमा बुझाउँछ र रातो झण्डा देखाउँछ।",
             en: "Upload photos or a PDF of your contract — Raksha translates key terms into Nepali and flags risks.",
+          })}{" "}
+          {t({
+            ne: "कुनै पनि देशको सम्झौता जाँच्न सकिन्छ।",
+            en: "A contract for any country can be checked.",
           })}
         </p>
       </div>

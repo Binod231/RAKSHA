@@ -21,10 +21,10 @@ No account is needed for any of these steps.
 
 - The AI only reads the contract. Fixed rules in code decide every red flag, each with a source: [`lib/rules.ts`](lib/rules.ts).
 - Agency and migration figures come from DoFE and the Ministry of Labour. Every table must add up to its report's own total before it is stored ([`lib/migration-sync.ts`](lib/migration-sync.ts)).
-- 130 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
+- 149 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
 - Demo video: [ADD YOUTUBE LINK]
 
-**Any destination country.** Raksha checks a contract for any country, not only the Gulf and Malaysia. The checks on passport, wages, hours, overtime, salary deductions, housing, tickets, termination, the agency and the missing Nepali translation do not depend on the country. Nepal's free-visa free-ticket policy and its NPR 10,000 service-charge cap cover seven countries (Malaysia, Qatar, Saudi Arabia, UAE, Kuwait, Bahrain, Oman), so for any other country Raksha names the country, says the policy does not list it, and tells the worker to confirm the fee limit with DoFE instead of claiming a cap. Try sample 4 (a Japan factory contract) on the home page. The home-page map lists every destination in DoFE's reports.
+**Any destination country.** Raksha checks a contract for any country, not only the Gulf and Malaysia. The checks on passport, wages, hours, overtime, salary deductions, housing, tickets, termination, the agency and the missing Nepali translation do not depend on the country. Nepal's free-visa free-ticket policy and its NPR 10,000 service-charge cap cover seven countries (Malaysia, Qatar, Saudi Arabia, UAE, Kuwait, Bahrain, Oman), so for any other country Raksha names the country, says the policy does not list it, and tells the worker to confirm the fee limit with DoFE instead of claiming a cap. South Korea and Japan have their own official routes, so Raksha adds a sourced check for each. Jobs for Korea are normally arranged through the government's EPS system ([EPS Nepal](https://epsnepal.gov.np/page/about-us)), so a fee paid to a private agent gets a "confirm with EPS Nepal" flag. For Japan it suggests confirming the agency and demand letter, citing the [Japan-Nepal cooperation memorandum on specified skilled workers](https://www.mofa.go.jp/press/release/press4e_002398.html). Both are worded as checks to make, never as a finding that a contract is illegal. Try sample 4 (Japan) and sample 5 (Korea, through a private agent) on the home page. For every country, the result's "If you need help" box names the Nepali mission that serves it, taken from the Ministry of Foreign Affairs' own lists: the embassy if Nepal has one there, or the embassy that also serves the country (Poland and Romania from Berlin, Malta from Madrid, Iraq from Kuwait, Cyprus from Tel Aviv, and so on), with the mission's official website. That covers 94 of the 103 distinct countries in DoFE's latest report; for the rest (a few territories) it links the Ministry's list. Phone numbers and emails are shown for the missions whose contact page we copied exactly (`lib/embassies.ts`, `lib/missions.ts`); a number printed without its country code is left out instead of guessed. Any country the contract names is shown by name, with a Nepali spelling for all 106 countries in DoFE's latest report and a few more; a country Raksha has never seen is still shown as the model read it. The home-page map draws the largest destinations from DoFE's reports.
 
 ## The problem
 
@@ -201,7 +201,7 @@ Quality checks (run on every push by `.github/workflows/ci.yml`):
 ```bash
 npm run typecheck   # next typegen + tsc
 npm run lint
-npm test            # 130 unit tests, no AWS credentials needed
+npm test            # 149 unit tests, no AWS credentials needed
 npm run build
 ```
 

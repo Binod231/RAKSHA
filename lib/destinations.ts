@@ -53,13 +53,92 @@ const LIST: [id: string, en: string, ne: string, side: Side, aliases?: string[]]
   ["canada", "Canada", "क्यानडा", "east"],
 ];
 
+/**
+ * Other countries that appear in DoFE's reports, or that Nepali workers are known to go to. They get a Nepali name so a
+ * contract for any of them is shown by name, but no map side: the map draws only the destinations above.
+ */
+const EXTRA: [id: string, en: string, ne: string, aliases?: string[]][] = [
+  ["albania", "Albania", "अल्बानिया"],
+  ["austria", "Austria", "अस्ट्रिया"],
+  ["azerbaijan", "Azerbaijan", "अजरबैजान"],
+  ["bahamas", "Bahamas", "बहामास"],
+  ["bangladesh", "Bangladesh", "बंगलादेश"],
+  ["barbados", "Barbados", "बार्बाडोस"],
+  ["belarus", "Belarus", "बेलारुस"],
+  ["belgium", "Belgium", "बेल्जियम"],
+  ["bermuda", "Bermuda", "बर्मुडा"],
+  ["british-virgin-islands", "British Virgin Islands", "बेलायती भर्जिन टापु"],
+  ["brunei", "Brunei", "ब्रुनाई", ["bruneidarussalam"]],
+  ["cayman-islands", "Cayman Islands", "केम्यान टापु", ["cayman"]],
+  ["chile", "Chile", "चिली"],
+  ["comoros", "Comoros", "कोमोरोस"],
+  ["congo", "Republic of Congo", "कंगो गणतन्त्र", ["congo"]],
+  ["cook-islands", "Cook Islands", "कुक टापु"],
+  ["denmark", "Denmark", "डेनमार्क"],
+  ["djibouti", "Djibouti", "जिबुटी"],
+  ["egypt", "Egypt", "इजिप्ट"],
+  ["equatorial-guinea", "Equatorial Guinea", "इक्वेटोरियल गिनी"],
+  ["estonia", "Estonia", "एस्टोनिया"],
+  ["ethiopia", "Ethiopia", "इथियोपिया"],
+  ["fiji", "Fiji", "फिजी"],
+  ["finland", "Finland", "फिनल्यान्ड"],
+  ["france", "France", "फ्रान्स"],
+  ["gabon", "Gabon", "गाबोन"],
+  ["georgia", "Georgia", "जर्जिया"],
+  ["ghana", "Ghana", "घाना"],
+  ["indonesia", "Indonesia", "इन्डोनेसिया"],
+  ["iraq", "Iraq", "इराक"],
+  ["ireland", "Ireland", "आयरल्यान्ड"],
+  ["italy", "Italy", "इटली"],
+  ["kenya", "Kenya", "केन्या"],
+  ["latvia", "Latvia", "लाटभिया"],
+  ["lebanon", "Lebanon", "लेबनान"],
+  ["lithuania", "Lithuania", "लिथुआनिया"],
+  ["luxembourg", "Luxembourg", "लक्जेम्बर्ग"],
+  ["moldova", "Moldova", "मोल्दोभा"],
+  ["mongolia", "Mongolia", "मंगोलिया"],
+  ["morocco", "Morocco", "मोरक्को"],
+  ["mozambique", "Mozambique", "मोजाम्बिक"],
+  ["myanmar", "Myanmar", "म्यानमार"],
+  ["netherlands", "Netherlands", "नेदरल्यान्ड्स"],
+  ["new-zealand", "New Zealand", "न्युजिल्यान्ड"],
+  ["nigeria", "Nigeria", "नाइजेरिया"],
+  ["norway", "Norway", "नर्वे"],
+  ["palau", "Palau", "पलाउ"],
+  ["papua-new-guinea", "Papua New Guinea", "पपुवा न्युगिनी"],
+  ["philippines", "Philippines", "फिलिपिन्स"],
+  ["russia", "Russia", "रुस", ["russianfederation"]],
+  ["senegal", "Senegal", "सेनेगल"],
+  ["sierra-leone", "Sierra Leone", "सियरा लियोन"],
+  ["sint-maarten", "Sint Maarten", "सिन्ट मार्टेन"],
+  ["somalia", "Somalia", "सोमालिया"],
+  ["south-sudan", "South Sudan", "दक्षिण सुडान"],
+  ["spain", "Spain", "स्पेन"],
+  ["sri-lanka", "Sri Lanka", "श्रीलंका"],
+  ["sweden", "Sweden", "स्विडेन"],
+  ["switzerland", "Switzerland", "स्विट्जरल्यान्ड"],
+  ["taiwan", "Taiwan", "ताइवान"],
+  ["tanzania", "Tanzania", "तान्जानिया"],
+  ["thailand", "Thailand", "थाइल्यान्ड"],
+  ["turks-and-caicos", "Turks and Caicos Islands", "टर्क्स र काइकोस टापु", ["turksandcaicosisland"]],
+  ["uganda", "Uganda", "युगान्डा"],
+  ["vietnam", "Vietnam", "भियतनाम"],
+  ["zambia", "Zambia", "जाम्बिया"],
+];
 const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
 const BY_KEY = new Map<string, Destination>();
 for (const [id, en, ne, side, aliases = []] of LIST) {
   const d = { id, en, ne, side };
   for (const k of [key(id), key(en), ...aliases]) BY_KEY.set(k, d);
 }
-export const DESTINATIONS = new Map(LIST.map(([id, en, ne, side]) => [id, { id, en, ne, side } as Destination]));
+for (const [id, en, ne, aliases = []] of EXTRA) {
+  const d: Destination = { id, en, ne, side: null };
+  for (const k of [key(id), key(en), ...aliases]) BY_KEY.set(k, d);
+}
+export const DESTINATIONS = new Map<string, Destination>([
+  ...LIST.map(([id, en, ne, side]) => [id, { id, en, ne, side } as Destination] as const),
+  ...EXTRA.map(([id, en, ne]) => [id, { id, en, ne, side: null } as Destination] as const),
+]);
 
 const title = (s: string) =>
   s
@@ -123,14 +202,14 @@ export function destinationLabel(country: string, name?: string | null): { en: s
   if (country === "Other") {
     if (!name) return { en: "another country", ne: "अन्य देश", id: null, known: false };
     const d = destinationOf(name);
-    return { en: d.en, ne: d.ne, id: d.side ? d.id : null, known: true };
+    return { en: d.en, ne: d.ne, id: d.id, known: true };
   }
   const d = destinationOf(country);
   return { en: d.en, ne: d.ne, id: d.id, known: true };
 }
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Every destination name as a whole word, longest first, so "South Korea" wins over "Korea". */
-const NAME_RE = [...new Set(LIST.map(([, en]) => en))]
+const NAME_RE = [...new Set([...LIST.map(([, en]) => en), ...EXTRA.map(([, en]) => en)])]
   .sort((a, b) => b.length - a.length)
   .map((en) => ({ en, re: new RegExp(`(?<![\\p{L}])${escapeRe(en)}(?![\\p{L}])`, "iu") }));
 /**

@@ -352,7 +352,7 @@ export default function Home() {
         <div>
           <h2 className="section-title">{t(UI.tryDemo)}</h2>
           <p className="mt-1.5 text-slate-600">
-            {ne ? "चारवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All four contracts are synthetic. No sign-in needed."}
+            {ne ? "पाँचवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All five contracts are synthetic. No sign-in needed."}
           </p>
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
