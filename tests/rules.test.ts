@@ -133,3 +133,17 @@ describe("questions", () => {
     assert.ok(q.length >= 3);
   });
 });
+
+describe("destinations outside the free-visa list", () => {
+  it("names the country in the notice and keeps the fee rules off", () => {
+    const flags = evaluate({ ...base("good"), destination_country: "Other", destination_name: "Japan" } as never, active, null).flags;
+    const f = flags.find((x) => x.id === "COUNTRY_OTHER");
+    assert.ok(f);
+    assert.equal(f.title.en, "Japan is not on the free-visa list");
+    assert.ok(!flags.some((x) => x.id === "FEE_OVER_CAP"));
+  });
+  it("still works when the country is not named", () => {
+    const f = evaluate({ ...base("good"), destination_country: "Other" } as never, active, null).flags.find((x) => x.id === "COUNTRY_OTHER");
+    assert.equal(f?.title.en, "Destination is not on the free-visa list");
+  });
+});

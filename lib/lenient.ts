@@ -63,6 +63,22 @@ const pickCountry = (v: unknown) => {
   return "Other";
 };
 
+/** A country name from the model: letters, spaces and a few marks only, at most 40 characters. */
+const cleanCountryName = (v: string | null) => {
+  const s = (v ?? "").replace(/[^\p{L}\p{M} .,'()-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return s && !/^(other|unknown|n\/a|not stated|null)$/i.test(s) ? s : null;
+};
+/**
+ * The model may write a country we have no rule list for ("Japan") straight into destination_country. That slot only
+ * holds the listed countries, so the name is copied to destination_name before the answer is read, and is not lost.
+ */
+export function keepCountryName(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const o = input as Record<string, unknown>;
+  const raw = typeof o.destination_country === "string" ? o.destination_country : "";
+  if (pickCountry(raw) !== "Other" || (COUNTRIES as readonly string[]).includes(raw.trim()) || cleanCountryName(toText(o.destination_name))) return input;
+  return { ...o, destination_name: raw };
+}
 const Money = z
   .object({
     description: str(""),
@@ -119,6 +135,7 @@ export const LenientExtraction = z.object({
   document_language: str("unknown"),
   clauses,
   destination_country: z.preprocess(pickCountry, z.enum(COUNTRIES)).catch("Unknown"),
+  destination_name: z.preprocess((v) => cleanCountryName(toText(v)), z.string().nullable()).catch(null),
   employer_name: text,
   agency_name: text,
   agency_licence_no: text,

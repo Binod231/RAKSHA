@@ -1,3 +1,4 @@
+import { destinationLabel } from "./destinations";
 import { digits } from "./format";
 import type { Bi, Extraction } from "./types";
 
@@ -43,8 +44,10 @@ export function explain(t: Facts): { summary: Bi; key_terms: Term[] } {
   const add = (label: Bi, value: Bi, quote?: string | null) => terms.push({ label, value, quote: quote ?? null });
   const c = t.clauses;
 
-  if (t.destination_country !== "Unknown")
-    add({ ne: "गन्तव्य", en: "Destination" }, { ne: COUNTRY[t.destination_country] ?? t.destination_country, en: t.destination_country });
+  if (t.destination_country !== "Unknown") {
+    const d = destinationLabel(t.destination_country, t.destination_name);
+    add({ ne: "गन्तव्य", en: "Destination" }, { ne: COUNTRY[t.destination_country] ?? d.ne, en: d.en });
+  }
   if (t.job_title) add({ ne: "काम", en: "Job" }, { ne: t.job_title, en: t.job_title });
   const wage = money(t.monthly_wage.amount, t.monthly_wage.currency);
   if (wage) add({ ne: "मासिक तलब", en: "Monthly wage" }, { ne: D(wage), en: wage }, c.wage);
@@ -122,10 +125,12 @@ export function explain(t: Facts): { summary: Bi; key_terms: Term[] } {
   if (t.worker_fees.length) worries.push({ ne: "तपाईंले शुल्क तिर्नुपर्नेछ", en: "you must pay fees" });
   if (t.deductions.length) worries.push({ ne: "तलबबाट कटौती हुनेछ", en: "money is deducted from your salary" });
   if (t.worker_penalty_for_quitting === "yes") worries.push({ ne: "छाडे जरिबाना लाग्छ", en: "you pay a penalty if you leave" });
-  const where = t.destination_country !== "Unknown" ? t.destination_country : "";
+  const dest = destinationLabel(t.destination_country, t.destination_name);
+  const where = t.destination_country !== "Unknown" && dest.known ? dest.en : "";
+  const whereNe = t.destination_country !== "Unknown" && dest.known ? dest.ne : "विदेश";
   const wageText = wage ? wage : "";
   const summary: Bi = {
-    ne: `${worries.length ? `ध्यान दिनुहोस्: ${worries.map((w) => w.ne).join(", ")}। ` : ""}यो ${COUNTRY[where] ?? "विदेश"}मा ${t.job_title ?? "काम"}को सम्झौता हो${t.contract_months != null ? `, ${D(t.contract_months)} महिनाको` : ""}${wageText ? `, मासिक तलब ${D(wageText)}` : ""}।`,
+    ne: `${worries.length ? `ध्यान दिनुहोस्: ${worries.map((w) => w.ne).join(", ")}। ` : ""}यो ${whereNe}मा ${t.job_title ?? "काम"}को सम्झौता हो${t.contract_months != null ? `, ${D(t.contract_months)} महिनाको` : ""}${wageText ? `, मासिक तलब ${D(wageText)}` : ""}।`,
     en: `${worries.length ? `Watch out: ${worries.map((w) => w.en).join(", ")}. ` : ""}This is a contract for ${t.job_title ?? "work"}${where ? ` in ${where}` : " abroad"}${t.contract_months != null ? ` for ${t.contract_months} months` : ""}${wageText ? ` at ${wageText} a month` : ""}.`,
   };
   return { summary, key_terms: terms };

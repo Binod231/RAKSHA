@@ -2,6 +2,7 @@ import { isNpr } from "./currency";
 import { digits } from "./format";
 import { SERVICE_CHARGE_CAP_NPR, SOURCES } from "./sources";
 import { FREE_VISA_COUNTRIES } from "./countries";
+import { destinationLabel } from "./destinations";
 import type { AgencyCheck, Bi, Extraction, Flag, Promise_, Verdict } from "./types";
 
 const D = (n: number | string) => digits(n, "ne");
@@ -386,7 +387,12 @@ const rules: Rule[] = [
           {
             id: "COUNTRY_OTHER",
             severity: "low",
-            title: { ne: "गन्तव्य देश निःशुल्क भिसा नीतिको सूचीमा छैन", en: "Destination is not on the free-visa list" },
+            title: (() => {
+              const d = destinationLabel(t.destination_country, t.destination_name);
+              return d.known
+                ? { ne: `${d.ne} निःशुल्क भिसा नीतिको सूचीमा छैन`, en: `${d.en} is not on the free-visa list` }
+                : { ne: "गन्तव्य देश निःशुल्क भिसा नीतिको सूचीमा छैन", en: "Destination is not on the free-visa list" };
+            })(),
             why: {
               ne: "निःशुल्क भिसा, निःशुल्क टिकट नीति सात देशका लागि हो। अन्य देशका लागि शुल्कको सीमा विभागसँग यकिन गर्नुहोस्।",
               en: "The free-visa free-ticket policy covers seven countries. For any other country, confirm the fee limit with DoFE.",

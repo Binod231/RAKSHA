@@ -1,3 +1,4 @@
+import { destinationLabel } from "./destinations";
 import type { Complaint, Extraction, Flag, Office } from "./types";
 
 /**
@@ -41,7 +42,8 @@ export const OFFICES: Office[] = [
 
 export function buildComplaint(t: Extraction, flags: Flag[]): Complaint {
   const agencyName = t.agency_name ?? "[agency name]";
-  const country = t.destination_country === "Unknown" ? "[country]" : t.destination_country;
+  const dest = destinationLabel(t.destination_country, t.destination_name);
+  const country = dest.known ? dest.en : "[country]";
   const issues = flags.filter((f) => f.severity !== "low");
   const listEn = issues.map((f, i) => `${i + 1}. ${f.title.en}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");
   const listNe = issues.map((f, i) => `${i + 1}. ${f.title.ne}${f.evidence ? ` (${f.evidence})` : ""}`).join("\n");

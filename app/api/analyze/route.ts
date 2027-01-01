@@ -1,3 +1,4 @@
+import { destinationLabel } from "@/lib/destinations";
 import { NextResponse } from "next/server";
 import { extractTerms, NeedsImages, sniff, type Upload } from "@/lib/bedrock";
 import { buildResult } from "@/lib/pipeline";
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
       .from("analyses")
       .insert({
         owner_id: user.id,
-        title: [terms.job_title, terms.destination_country].filter(Boolean).join(" · ") || "Contract",
+        title: [terms.job_title, destinationLabel(terms.destination_country, terms.destination_name).en].filter(Boolean).join(" · ") || "Contract",
         destination_country: terms.destination_country,
         verdict: result.verdict,
         summary: terms.summary,

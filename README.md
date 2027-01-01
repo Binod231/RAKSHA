@@ -24,6 +24,8 @@ No account is needed for any of these steps.
 - 130 unit tests run on every push: [![CI](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml/badge.svg)](https://github.com/Binod231/RAKSHA/actions/workflows/ci.yml)
 - Demo video: [ADD YOUTUBE LINK]
 
+**Any destination country.** Raksha checks a contract for any country, not only the Gulf and Malaysia. The checks on passport, wages, hours, overtime, salary deductions, housing, tickets, termination, the agency and the missing Nepali translation do not depend on the country. Nepal's free-visa free-ticket policy and its NPR 10,000 service-charge cap cover seven countries (Malaysia, Qatar, Saudi Arabia, UAE, Kuwait, Bahrain, Oman), so for any other country Raksha names the country, says the policy does not list it, and tells the worker to confirm the fee limit with DoFE instead of claiming a cap. Try sample 4 (a Japan factory contract) on the home page. The home-page map lists every destination in DoFE's reports.
+
 ## The problem
 
 Workers leaving Nepal for Malaysia and the Gulf often sign contracts in a language they cannot read. Amnesty International's 2017 survey found that [almost two-thirds of Nepali workers surveyed in Nepal and Malaysia paid excessive or illegal recruitment fees](https://www.amnesty.org/en/latest/news/2017/12/nepal-migrant-workers-failed-by-government-exploited-by-businesses-2/). Since July 2015 Nepal's free-visa free-ticket policy has required employers in seven countries to pay for the visa and air ticket, and caps the agency service charge at NPR 10,000. Many workers do not know this when an agent asks for NPR 100,000. Fake permits and unlicensed agents add to the risk.

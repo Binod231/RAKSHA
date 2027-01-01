@@ -104,6 +104,7 @@ export function mergeReadings(all: Facts[], englishTexts: string[] = []): { merg
   m.job_title = first((x) => x.job_title);
   const country = all.map((x) => x.destination_country).find((c) => c !== "Unknown" && c !== "Other");
   if (country) m.destination_country = country;
+  m.destination_name = country ? null : first((x) => x.destination_name);
   return { merged: m, disagreements: d };
 }
 

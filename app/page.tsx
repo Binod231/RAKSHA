@@ -352,16 +352,16 @@ export default function Home() {
         <div>
           <h2 className="section-title">{t(UI.tryDemo)}</h2>
           <p className="mt-1.5 text-slate-600">
-            {ne ? "तीनवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All three contracts are synthetic. No sign-in needed."}
+            {ne ? "चारवटै सम्झौता काल्पनिक हुन्। लगइन चाहिँदैन।" : "All four contracts are synthetic. No sign-in needed."}
           </p>
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
           <div className="mx-auto w-[300px] max-w-full">
             <HoloResultCard ne={ne} />
           </div>
-          <ul className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             {DEMO_CASES.map((c) => {
-              const v = VERDICT_STYLE[c.slug];
+              const v = VERDICT_STYLE[c.tone];
               return (
                 <li key={c.slug}>
                   <Link

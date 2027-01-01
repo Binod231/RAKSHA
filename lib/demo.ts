@@ -7,7 +7,9 @@ import type { AnalysisResult, Extraction, Promise_ } from "./types";
  * The flags, verdict, questions and complaint are produced by the same rules engine as a real analysis. No agency is named: real agencies are never put in a made-up contract.
  */
 export type DemoCase = {
-  slug: "bad" | "risky" | "good";
+  slug: "bad" | "risky" | "good" | "japan";
+  /** Card colour on the home page. Fixed here so a new sample needs no lookup by name. */
+  tone: "bad" | "risky" | "good";
   file: string;
   title: { ne: string; en: string };
   blurb: { ne: string; en: string };
@@ -30,6 +32,7 @@ const base = {
 export const DEMO_CASES: DemoCase[] = [
   {
     slug: "bad",
+    tone: "bad",
     file: "/samples/sample-contract-bad.pdf",
     title: { ne: "नमूना १: मलेसिया कारखाना", en: "Sample 1: Malaysia factory" },
     blurb: {
@@ -78,6 +81,7 @@ export const DEMO_CASES: DemoCase[] = [
   },
   {
     slug: "risky",
+    tone: "risky",
     file: "/samples/sample-contract-risky.pdf",
     title: { ne: "नमूना २: कतार सुरक्षा गार्ड", en: "Sample 2: Qatar security guard" },
     blurb: { ne: "लामो समय, ओभरटाइम र बसोबास अस्पष्ट।", en: "Long hours, unclear overtime and housing." },
@@ -117,6 +121,7 @@ export const DEMO_CASES: DemoCase[] = [
   },
   {
     slug: "good",
+    tone: "good",
     file: "/samples/sample-contract-good.pdf",
     title: { ne: "नमूना ३: यूएई होटल कर्मचारी", en: "Sample 3: UAE hotel staff" },
     blurb: { ne: "स्पष्ट सर्त, कुनै रातो झण्डा छैन।", en: "Clear terms, no red flags found." },
@@ -148,6 +153,50 @@ export const DEMO_CASES: DemoCase[] = [
         { label: { ne: "बसोबास र खाना", en: "Housing and food" }, value: { ne: "कम्पनीले दिने", en: "Provided by the company" } },
         { label: { ne: "तपाईंले तिर्ने शुल्क", en: "Fees you pay" }, value: { ne: "सेवा शुल्क रु १०,०००", en: "Service charge NPR 10,000" } },
         { label: { ne: "फिर्ती टिकट", en: "Return ticket" }, value: { ne: "रोजगारदाताले तिर्ने", en: "Paid by the employer" } },
+      ],
+    },
+  },
+  {
+    slug: "japan",
+    tone: "risky",
+    file: "/samples/sample-contract-japan.pdf",
+    title: { ne: "नमूना ४: जापान खाद्य कारखाना", en: "Sample 4: Japan food factory" },
+    blurb: {
+      ne: "खाडी बाहिरको देश: निःशुल्क भिसा सूचीमा छैन, बसोबास कटौती र शुल्क।",
+      en: "A country outside the Gulf: not on the free-visa list, dormitory deduction and fees.",
+    },
+    terms: {
+      ...base,
+      document_language: "English",
+      destination_country: "Other",
+      destination_name: "Japan",
+      agency_licence_no: null,
+      agency_name: null,
+      job_title: "Food processing line worker",
+      monthly_wage: { amount: 180000, currency: "JPY" },
+      hours_per_day: 8,
+      days_per_week: 5,
+      overtime_paid: "unclear",
+      housing: "provided",
+      food: "unclear",
+      contract_months: 36,
+      deductions: [{ description: "Dormitory charge", amount: 35000, currency: "JPY", category: "other", per: "month", months: 36 }],
+      worker_fees: [
+        { description: "Service charge", amount: 40000, currency: "NPR", category: "service_charge", per: "once", months: null },
+        { description: "Pre-departure training", amount: 15000, currency: "NPR", category: "training", per: "once", months: null },
+      ],
+      return_ticket_paid_by: "worker",
+      summary: {
+        ne: "३६ महिनाको खाद्य कारखानाको सम्झौता, मासिक १,८०,००० येन। दैनिक ८ घण्टा, हप्तामा ५ दिन। बसोबासको लागि महिनाको ३५,००० येन कटौती हुन्छ र टिकट तपाईंले तिर्नुपर्छ।",
+        en: "A 36-month food factory contract at JPY 180,000 a month. 8 hours a day, 5 days a week. JPY 35,000 a month is deducted for the dormitory, and you pay your own tickets.",
+      },
+      key_terms: [
+        { label: { ne: "गन्तव्य", en: "Destination" }, value: { ne: "जापान", en: "Japan" } },
+        { label: { ne: "मासिक तलब", en: "Monthly wage" }, value: { ne: "१,८०,००० येन", en: "JPY 180,000" } },
+        { label: { ne: "काम गर्ने समय", en: "Working hours" }, value: { ne: "दिनमा ८ घण्टा, हप्तामा ५ दिन", en: "8 hours a day, 5 days a week" } },
+        { label: { ne: "तलब कटौती", en: "Salary deductions" }, value: { ne: "बसोबासको लागि महिनाको ३५,००० येन", en: "JPY 35,000 a month for the dormitory" } },
+        { label: { ne: "तपाईंले तिर्ने शुल्क", en: "Fees you pay" }, value: { ne: "सेवा शुल्क रु ४०,००० र तालिम रु १५,०००", en: "Service charge NPR 40,000 and training NPR 15,000" } },
+        { label: { ne: "फिर्ती टिकट", en: "Return ticket" }, value: { ne: "तपाईंले तिर्ने", en: "You pay" } },
       ],
     },
   },

@@ -47,6 +47,8 @@ export const ExtractionSchema = z.object({
     duration: z.string().nullable(),
   }),
   destination_country: z.enum(COUNTRIES),
+  /** English name of the destination when destination_country is "Other" (for example "Japan"); null for the listed countries. */
+  destination_name: z.string().nullable().optional(),
   employer_name: z.string().nullable(),
   agency_name: z.string().nullable(),
   agency_licence_no: z.string().nullable(),

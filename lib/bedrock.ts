@@ -6,7 +6,7 @@ import {
 } from "@aws-sdk/client-bedrock-runtime";
 import { z } from "zod";
 import { explain } from "./explain";
-import { describeIssues, LenientExtraction } from "./lenient";
+import { describeIssues, keepCountryName, LenientExtraction } from "./lenient";
 import { mergeReadings, parseJsonObject } from "./merge";
 import { normaliseFacts } from "./normalise";
 import { ExtractionSchema, FactsSchema, type Extraction, type Facts, type Reading } from "./types";
@@ -39,6 +39,7 @@ Rules:
 - clauses comes first: copy the exact sentence(s) from the document for each topic, in the document's own language, or null if the topic is absent. Then decide every other field ONLY from those sentences. Read negations carefully: "no deductions", "keeps his own passport", "no penalty", "paid by the Company" mean the worker is NOT harmed.
 - housing is "provided" only if the text says the company provides accommodation; "will be informed", "to be arranged" or silence is "unclear"; an explicit "not provided" is "not_provided".
 - Fill in EVERY field. Use null only when the document truly does not say. Read the whole document before answering.
+- destination_country is one of the listed countries. If the job is in any other country, set destination_country to "Other" and destination_name to that country's English name (for example "Japan"). For a listed country, destination_name is null.
 - agency_name: the recruiting agency in Nepal (often "through <name>"), without the city. agency_licence_no: its licence or permission number if written (like 354/059/60), else null.
 - For each deduction and worker fee set per = "month" if it is taken every month, "once" if one payment, else "unclear"; months = how many months a monthly deduction runs (null if not stated).
 - The document may be in Nepali, English, Arabic, Malay or another language. Read it in its own language; write summary and key_terms in Nepali and English. employer_name: the foreign employer.
@@ -138,8 +139,10 @@ const jsonSchema = (schema: z.ZodType) => {
   void _ignored;
   return rest;
 };
-const fullSchemaJson = jsonSchema(ExtractionSchema);
-const factsSchemaJson = jsonSchema(FactsSchema);
+/** destination_name is optional for stored data, but the model must always answer it (null for a listed country). */
+const requireDestinationName = (s: Record<string, unknown>) => ({ ...s, required: [...new Set([...((s.required as string[] | undefined) ?? []), "destination_name"])] });
+const fullSchemaJson = requireDestinationName(jsonSchema(ExtractionSchema));
+const factsSchemaJson = requireDestinationName(jsonSchema(FactsSchema));
 
 /**
  * Calls the model and returns its answer as `unknown`. The caller validates it with `readAnswer`.
@@ -201,7 +204,8 @@ async function converseJson(content: ContentBlock[], json: Record<string, unknow
  * Strict first. If the answer does not fit the strict schema, log which fields were off (names only, never values)
  * and repair it with the tolerant schema instead of throwing the whole answer away.
  */
-function readAnswer<T>(input: unknown, strict: z.ZodType<T>, lenient: z.ZodType<unknown>): T {
+function readAnswer<T>(raw: unknown, strict: z.ZodType<T>, lenient: z.ZodType<unknown>): T {
+  const input = keepCountryName(raw);
   const ok = strict.safeParse(input);
   if (ok.success) return ok.data;
   console.error("extract repaired fields:", describeIssues(ok.error.issues));

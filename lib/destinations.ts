@@ -113,3 +113,38 @@ export function destinationName(row: Pick<CountryCount, "country" | "name_en">, 
   const d = DESTINATIONS.get(row.country);
   return d ? (ne ? d.ne : d.en) : row.name_en;
 }
+/**
+ * How a contract's destination is shown. The seven free-visa countries come from `country`; any other country arrives as
+ * "Other" with its English name in `name` (read from the contract). `id` is set when DoFE lists the country, which is
+ * what the embassy list is keyed by.
+ */
+export function destinationLabel(country: string, name?: string | null): { en: string; ne: string; id: string | null; known: boolean } {
+  if (country === "Unknown") return { en: "", ne: "", id: null, known: false };
+  if (country === "Other") {
+    if (!name) return { en: "another country", ne: "अन्य देश", id: null, known: false };
+    const d = destinationOf(name);
+    return { en: d.en, ne: d.ne, id: d.side ? d.id : null, known: true };
+  }
+  const d = destinationOf(country);
+  return { en: d.en, ne: d.ne, id: d.id, known: true };
+}
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Every destination name as a whole word, longest first, so "South Korea" wins over "Korea". */
+const NAME_RE = [...new Set(LIST.map(([, en]) => en))]
+  .sort((a, b) => b.length - a.length)
+  .map((en) => ({ en, re: new RegExp(`(?<![\\p{L}])${escapeRe(en)}(?![\\p{L}])`, "iu") }));
+/**
+ * The destination named in text the model already extracted, for when it left `destination_name` empty.
+ * Returns a name only when exactly one listed country appears, so a contract that mentions two is never guessed at.
+ */
+export function findDestinationName(text: string): string | null {
+  const hits = new Set<string>();
+  let rest = text;
+  for (const { en, re } of NAME_RE) {
+    if (re.test(rest)) {
+      hits.add(en);
+      rest = rest.replace(new RegExp(re.source, "giu"), " "); // "South Korea" is used up before "Korea" is tried
+    }
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}

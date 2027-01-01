@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LenientExtraction, toNumber } from "../lib/lenient";
+import { keepCountryName, LenientExtraction, toNumber } from "../lib/lenient";
 import { normaliseFacts } from "../lib/normalise";
 import { ExtractionSchema } from "../lib/types";
 import { explain } from "../lib/explain";
@@ -52,8 +52,42 @@ describe("tolerant parsing of the model's answer", () => {
     assert.equal(c("Japan"), "Other");
     assert.equal(c(""), "Unknown");
   });
+  it("countries outside the list keep their name", () => {
+    const r = LenientExtraction.parse({ destination_country: "Other", destination_name: "  Japan " });
+    assert.equal(r.destination_country, "Other");
+    assert.equal(r.destination_name, "Japan");
+    // a country written straight into destination_country is copied to destination_name, not lost
+    const k = LenientExtraction.parse(keepCountryName({ destination_country: "South Korea" }));
+    assert.equal(k.destination_country, "Other");
+    assert.equal(k.destination_name, "South Korea");
+    // a listed country, or junk, gives no name
+    assert.equal(LenientExtraction.parse(keepCountryName({ destination_country: "Dubai" })).destination_name, null);
+    assert.ok(!/[<>]/.test(LenientExtraction.parse({ destination_name: "<b>Japan</b>" }).destination_name ?? ""));
+    assert.equal(LenientExtraction.parse({ destination_country: "Other", destination_name: "Other" }).destination_name, null);
+  });
 });
 
+describe("destination name fallback", () => {
+  const japan = { ...base("good"), destination_country: "Other" as const, destination_name: null, job_title: "Line worker", key_terms: [], summary: { ne: "", en: "" } };
+  it("reads the country from the extracted terms when the model left the name empty", () => {
+    const t = normaliseFacts({ ...japan, key_terms: [{ label: { ne: "", en: "Destination" }, value: { ne: "", en: "Japan" } }] } as never) as { destination_name?: string | null };
+    assert.equal(t.destination_name, "Japan");
+    const u = normaliseFacts({ ...japan, clauses: { ...japan.clauses, duration: "36 months in Aichi, Japan" } } as never) as { destination_name?: string | null };
+    assert.equal(u.destination_name, "Japan");
+  });
+  it("does not guess when two countries appear or none does", () => {
+    const two = normaliseFacts({ ...japan, job_title: "Cook, Japan or Poland" } as never) as { destination_name?: string | null };
+    assert.equal(two.destination_name ?? null, null);
+    const none = normaliseFacts({ ...japan } as never) as { destination_name?: string | null };
+    assert.equal(none.destination_name ?? null, null);
+  });
+  it("longest name wins and listed countries are untouched", () => {
+    const k = normaliseFacts({ ...japan, job_title: "Welder in South Korea" } as never) as { destination_name?: string | null };
+    assert.equal(k.destination_name, "South Korea");
+    const uae = normaliseFacts({ ...japan, destination_country: "UAE", job_title: "Cook in Japan" } as never) as { destination_name?: string | null };
+    assert.equal(uae.destination_name ?? null, null);
+  });
+});
 describe("rules that fix known model slips", () => {
   it("a one-time fee filed as a salary deduction moves to the worker fees", () => {
     const t = normaliseFacts({ ...base("good"), deductions: [fee("service_charge", 10_000, "NPR", "once")], worker_fees: [] });
