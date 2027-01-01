@@ -131,6 +131,12 @@ Hosting + SSR + routes: Amplify Gen 3 (adapter-nextjs), preview and production e
 | Environments | `preview` for testing, `production` for release |
 | Local stack | `aws amplifygen3 local run` for development |
 
+### Agent Toolkit for AWS: Amplify skill
+
+The `aws-amplify` skill from the Agent Toolkit for AWS is installed for Kiro (and Cursor and the universal agents). The screenshot is `aws agent-toolkit list-installed-skills` plus the skill's folder and header; the skill files are dated 3 Dec 2026, when I installed it with `aws agent-toolkit add-skill --skill-name aws-amplify`. Its rules shaped the migrations (grants and row level security in the same file), the server-only secrets, the Bedrock model check before building, and the preview-then-production deploys.
+
+![Terminal showing the aws-amplify skill installed for Kiro through the Agent Toolkit for AWS](public/proof/agent-toolkit-skill.png)
+
 ### Brand and design
 
 The design tells the story of the app in pictures, for people who read slowly or not at all. The site is warm cream paper with navy ink, like a printed public notice. The home-page hero is an illustrated band (`public/brand/background.jpeg`): the Himal, Dharahara, Swayambhu with prayer flags and Newari temples on the left, a worker in a dhaka topi checking a contract on a phone in the middle, and a plane leaving for Gulf towers on the right. The text and the district map sit in its empty sky, so nothing covers the art. The footer of every page uses a matching illustration (`public/brand/footer.jpeg`) with the links in its open ground. Below 1024 px the footer links stack above the art instead of sitting on it. The header is a cream bar with a thin navy and crimson rule and a faint Himal line behind the tabs (`components/header.tsx`). While a page loads after a link click, a plane flies across the top of the screen (`components/route-progress.tsx`), and the same plane on a dotted route is the loading view everywhere: page changes, sign-in checks, saved results, the map and the agency searches (`app/loading.tsx`, `components/plane-loader.tsx`). Both respect reduced-motion settings.
